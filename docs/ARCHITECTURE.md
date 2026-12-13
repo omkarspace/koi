@@ -21,11 +21,11 @@ flowchart TD
 
 ---
 
-## 2. Folder Structure (`app/src/main/java/com/cleansaver/app/`)
+## 2. Folder Structure (`app/src/main/java/io/github/omkarspace/stow/`)
 
 ```text
-com.cleansaver.app/
-├── CleanSaverApplication.kt          # App entrypoint, sequential engine init gates & Coil ImageLoader
+io.github.omkarspace.stow/
+├── StowApplication.kt          # App entrypoint, sequential engine init gates & Coil ImageLoader
 ├── core/                             # Shared, framework-light foundation (zero circular deps)
 │   ├── config/
 │   │   └── AppConfig.kt              # Environment URLs (from BuildConfig), timeouts, limits, domains
@@ -70,7 +70,7 @@ com.cleansaver.app/
 │   ├── state/                        # Immutable UiState models
 │   └── theme/                        # Color, Type, Theme (Swiss Light, Dark, AMOLED, Material You)
 ├── util/                             # AppUpdateChecker, ExtractionLogger, LibraryBackupManager, NotificationHelper
-└── widget/                           # CleanSaverWidgetProvider
+└── widget/                           # StowWidgetProvider
 ```
 
 ---

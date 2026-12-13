@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.CleanSaver" parent="android:Theme.Material.Light.NoActionBar">
+    <style name="Theme.Stow" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:statusBarColor">@color/transparent</item>
         <item name="android:navigationBarColor">@color/transparent</item>
         <item name="android:windowBackground">#FF111214</item>
@@ -10,10 +10,10 @@
         <item name="windowSplashScreenBackground">#FF111214</item>
         <item name="windowSplashScreenIconBackgroundColor">#FFF2F0E9</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
-        <item name="postSplashScreenTheme">@style/Theme.CleanSaver</item>
+        <item name="postSplashScreenTheme">@style/Theme.Stow</item>
     </style>
 
-    <style name="Theme.CleanSaver.Transparent" parent="android:Theme.Material.Light.NoActionBar">
+    <style name="Theme.Stow.Transparent" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/transparent</item>
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowElevation">0dp</item>

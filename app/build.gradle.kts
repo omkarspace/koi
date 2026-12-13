@@ -7,15 +7,15 @@ plugins {
 }
 
 android {
-    namespace = "com.cleansaver.app"
+    namespace = "io.github.omkarspace.stow"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.cleansaver.app"
+        applicationId = "io.github.omkarspace.stow"
         minSdk = 29
         targetSdk = 35
-        versionCode = 9
-        versionName = "3.3.0"
+        versionCode = 10
+        versionName = "3.3.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

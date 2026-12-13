@@ -11,31 +11,31 @@
 -keepclasseswithmembers class * {
     kotlinx.serialization.KSerializer serializer(...);
 }
--keepclassmembers class com.cleansaver.app.data.remote.api.** {
+-keepclassmembers class io.github.omkarspace.stow.data.remote.api.** {
     <fields>;
     <methods>;
 }
--keepclassmembers class com.cleansaver.app.data.remote.dto.** {
+-keepclassmembers class io.github.omkarspace.stow.data.remote.dto.** {
     <fields>;
     <methods>;
 }
--keepclassmembers class com.cleansaver.app.domain.model.** {
+-keepclassmembers class io.github.omkarspace.stow.domain.model.** {
     <fields>;
     <methods>;
 }
--keepclassmembers class com.cleansaver.app.util.LibraryBackupEntry {
+-keepclassmembers class io.github.omkarspace.stow.util.LibraryBackupEntry {
     <fields>;
     <methods>;
 }
--keepclassmembers class com.cleansaver.app.util.SettingsBackupPayload {
+-keepclassmembers class io.github.omkarspace.stow.util.SettingsBackupPayload {
     <fields>;
     <methods>;
 }
--keepclassmembers class com.cleansaver.app.util.StowFullBackup {
+-keepclassmembers class io.github.omkarspace.stow.util.StowFullBackup {
     <fields>;
     <methods>;
 }
--keepclassmembers class com.cleansaver.app.data.engine.Stow* {
+-keepclassmembers class io.github.omkarspace.stow.data.engine.Stow* {
     <fields>;
     <methods>;
 }
@@ -43,10 +43,10 @@
 # Room SQLite Rules
 -keep class * extends androidx.room.RoomDatabase
 -dontwarn androidx.room.paging.**
--keep class com.cleansaver.app.data.local.CleanSaverDatabase_Impl {
+-keep class io.github.omkarspace.stow.data.local.StowDatabase_Impl {
     <init>(...);
 }
--keepclassmembers class com.cleansaver.app.data.local.** {
+-keepclassmembers class io.github.omkarspace.stow.data.local.** {
     <fields>;
     <methods>;
 }

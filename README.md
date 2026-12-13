@@ -124,9 +124,9 @@ Stow supports **1,000+ websites** via `yt-dlp` plus native photo/carousel fallba
 
 1. Go to the [**Latest GitHub Release**](https://github.com/omkarspace/stow/releases/latest).
 2. Download the APK matching your phone's architecture:
-   - **`stow-v3.3.0-arm64-v8a.apk`** — Recommended for almost all modern Android phones (2018+).
-   - **`stow-v3.3.0-armeabi-v7a.apk`** — Older 32-bit Android devices.
-   - **`stow-v3.3.0-x86_64.apk`** — Android emulators / Chromebooks.
+   - **`stow-v3.3.1-arm64-v8a.apk`** — Recommended for almost all modern Android phones (2018+).
+   - **`stow-v3.3.1-armeabi-v7a.apk`** — Older 32-bit Android devices.
+   - **`stow-v3.3.1-x86_64.apk`** — Android emulators / Chromebooks.
 3. Open the downloaded `.apk` and allow *"Install from this source"* if prompted.
 4. *(Optional)* Verify APK authenticity before installing:
    ```bash
@@ -134,7 +134,7 @@ Stow supports **1,000+ websites** via `yt-dlp` plus native photo/carousel fallba
    sha256sum -c checksums.txt
 
    # Verify cryptographic GitHub Build Provenance (Sigstore)
-   gh attestation verify stow-v3.3.0-arm64-v8a.apk --repo omkarspace/stow
+   gh attestation verify stow-v3.3.1-arm64-v8a.apk --repo omkarspace/stow
    ```
 
 ### Auto-Updates via Obtainium
@@ -143,7 +143,7 @@ Track Stow directly from GitHub Releases in [**Obtainium**](https://github.com/I
 ### ReVanced External Downloader Integration
 In **YouTube ReVanced**: go to **Settings → ReVanced → Player → External downloads → Downloader package name** and enter:
 ```text
-com.cleansaver.app
+io.github.omkarspace.stow
 ```
 Tapping the download button in ReVanced will open Stow's Format Picker overlay directly.
 
@@ -222,13 +222,7 @@ Yes. Stow is 100% free, open-source, and ad-free. You can inspect the entire Kot
 <details>
 <summary><strong>Which APK file should I download from GitHub Releases?</strong></summary>
 
-Download **`stow-v3.3.0-arm64-v8a.apk`** (the `arm64-v8a` build from the latest release) for virtually any Android phone released in the last 7+ years. Use `armeabi-v7a` only for older 32-bit devices, or `x86_64` for Android emulators.
-</details>
-
-<details>
-<summary><strong>Why is Stow's Android package ID <code>com.cleansaver.app</code>?</strong></summary>
-
-`CleanSaver` was Stow's original working name during early development. Android uses `applicationId` as the permanent app identity for updates and ReVanced integration, so keeping `com.cleansaver.app` preserves seamless in-place updates for existing users.
+Download **`stow-v3.3.1-arm64-v8a.apk`** (the `arm64-v8a` build from the latest release) for virtually any Android phone released in the last 7+ years. Use `armeabi-v7a` only for older 32-bit devices, or `x86_64` for Android emulators.
 </details>
 
 <details>

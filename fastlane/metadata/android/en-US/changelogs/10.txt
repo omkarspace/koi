@@ -1,0 +1,5 @@
+v3.3.1 — Official Package ID Migration (io.github.omkarspace.stow)
+• Migrated Android package ID & internal symbols from legacy CleanSaver to io.github.omkarspace.stow
+• Ready for clean F-Droid / IzzyOnDroid / ReVanced integration
+• Includes all v3.3.0 features: opt-in 3rd-party fallback, Share Sheet slide picker, Proxy/Tor, full playlists & Vault auto-tags
+• Note: ReVanced users should update external downloader package name to io.github.omkarspace.stow

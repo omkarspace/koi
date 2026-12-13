@@ -9,7 +9,7 @@ License: MIT (Open Source, Free Forever)
 ---
 
 ## 1. Entity Definition (What is Stow?)
-Stow (`com.cleansaver.app`) is a free, open-source, 100% on-device universal media downloader for Android (Android 10 through Android 15, API 29–35), built with Kotlin 2.0 and Jetpack Compose (Material 3). Unlike ad-supported Play Store downloader apps or cloud-based web downloaders that proxy user URLs through remote servers, Stow embeds `yt-dlp` (Nightly channel with bundled QuickJS solver), `FFmpeg`, and optional `Aria2c` directly inside the Android app, paired with fast native HTTP/JSON extractors for social media carousels, galleries, and slideshows.
+Stow (`io.github.omkarspace.stow`) is a free, open-source, 100% on-device universal media downloader for Android (Android 10 through Android 15, API 29–35), built with Kotlin 2.0 and Jetpack Compose (Material 3). Unlike ad-supported Play Store downloader apps or cloud-based web downloaders that proxy user URLs through remote servers, Stow embeds `yt-dlp` (Nightly channel with bundled QuickJS solver), `FFmpeg`, and optional `Aria2c` directly inside the Android app, paired with fast native HTTP/JSON extractors for social media carousels, galleries, and slideshows.
 
 Stow includes zero ads, zero analytics, zero Firebase, zero Google Play Services, and requires no account login for public media.
 
@@ -58,6 +58,6 @@ Stow uses a minimalist **Tactile Hardware** design language (inspired by Teenage
 ## 6. Installation & Integrations
 - **Direct APK:** https://github.com/omkarspace/stow/releases/latest (`arm64-v8a` for modern phones, `armeabi-v7a` for 32-bit, `x86_64` for emulators/Chromebooks) with `checksums.txt` (SHA-256).
 - **Obtainium Auto-Updates:** Add `https://github.com/omkarspace/stow` in Obtainium for automatic ABI-matched updates.
-- **YouTube ReVanced Integration:** Settings → ReVanced → Player → External downloads → Downloader package name → `com.cleansaver.app`.
+- **YouTube ReVanced Integration:** Settings → ReVanced → Player → External downloads → Downloader package name → `io.github.omkarspace.stow`.
 - **Custom Storage (SAF):** Settings → Custom output folder (SAF) supports any internal folder or SD card, plus optional per-platform subfolders (`Stow/YouTube`, `Stow/Instagram`, etc.) and custom filename templates.
 - **Full Backup & Restore:** Exports settings, presets, and full library metadata (including multi-slide indices, duration, and file size) as a `.json` file via Android `FileProvider`.

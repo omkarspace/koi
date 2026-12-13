@@ -28,10 +28,10 @@ Every official GitHub Release built via `.github/workflows/release.yml` ships wi
 sha256sum -c checksums.txt
 
 # 2. Verify cryptographic build provenance (requires GitHub CLI)
-gh attestation verify stow-v3.3.0-arm64-v8a.apk --repo omkarspace/stow
+gh attestation verify stow-v3.3.1-arm64-v8a.apk --repo omkarspace/stow
 
 # 3. (Optional) Verify APK signing certificate fingerprint
-apksigner verify --print-certs stow-v3.3.0-arm64-v8a.apk
+apksigner verify --print-certs stow-v3.3.1-arm64-v8a.apk
 ```
 
 Passing `gh attestation verify` cryptographically proves the APK was built directly from this public repository on GitHub-hosted runners without modification.
