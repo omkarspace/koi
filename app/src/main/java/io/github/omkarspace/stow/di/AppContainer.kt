@@ -16,6 +16,7 @@ import io.github.omkarspace.stow.data.local.StowDatabase
 import io.github.omkarspace.stow.data.local.DownloadedMediaDao
 import io.github.omkarspace.stow.data.local.MIGRATION_3_4
 import io.github.omkarspace.stow.data.local.MIGRATION_4_5
+import io.github.omkarspace.stow.data.local.MIGRATION_5_6
 import io.github.omkarspace.stow.data.local.MediaStoreWriter
 import io.github.omkarspace.stow.data.local.QueueTaskDao
 import io.github.omkarspace.stow.data.player.AudioPlayerController
@@ -110,7 +111,7 @@ class AppContainer(private val context: Context) {
             StowDatabase::class.java,
             "stow.db"
         )
-            .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
             .fallbackToDestructiveMigrationFrom(1, 2)
             .build()
     }
@@ -182,7 +183,19 @@ class AppContainer(private val context: Context) {
     }
 
     val audioPlayerController: AudioPlayerController by lazy {
-        AudioPlayerController(context.applicationContext)
+        AudioPlayerController(
+            context = context.applicationContext,
+            downloadedMediaDao = downloadedMediaDao,
+            persistenceScope = applicationScope
+        )
+    }
+
+    val mediaProcessor: io.github.omkarspace.stow.data.engine.StowMediaProcessor by lazy {
+        io.github.omkarspace.stow.data.engine.StowMediaProcessor(context.applicationContext)
+    }
+
+    val lanShareServer: io.github.omkarspace.stow.util.LanShareServer by lazy {
+        io.github.omkarspace.stow.util.LanShareServer(context.applicationContext)
     }
 
     val ytDlpEngine: YtDlpEngine by lazy {

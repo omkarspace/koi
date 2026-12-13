@@ -102,8 +102,18 @@ class LibraryViewModel(
                 item.caption.lowercase().contains(trimmedQuery) ||
                 item.creatorHandle.lowercase().contains(trimmedQuery) ||
                 item.tag.lowercase().contains(trimmedQuery) ||
-                item.platform.lowercase().contains(trimmedQuery)
+                item.platform.lowercase().contains(trimmedQuery) ||
+                item.transcriptText.lowercase().contains(trimmedQuery)
             matchesType && matchesTag && matchesPlatform && matchesQuery
+        }
+
+        val transcriptMatches = if (trimmedQuery.length >= 2) {
+            filtered.mapNotNull { item ->
+                val hit = io.github.omkarspace.stow.util.TranscriptParser.findMatch(item.transcriptCuesJson, trimmedQuery)
+                if (hit != null) item.id to hit else null
+            }.toMap()
+        } else {
+            emptyMap()
         }
 
         val sorted = when (params.sort) {
@@ -147,6 +157,7 @@ class LibraryViewModel(
             videoSizeBytes = allItems.filter { it.mediaType == "VIDEO" }.sumOf { it.fileSizeBytes },
             imageSizeBytes = allItems.filter { it.mediaType == "IMAGE" }.sumOf { it.fileSizeBytes },
             audioSizeBytes = allItems.filter { it.mediaType == "AUDIO" }.sumOf { it.fileSizeBytes },
+            transcriptMatches = transcriptMatches,
             isLoading = false
         )
     }

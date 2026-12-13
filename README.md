@@ -4,9 +4,9 @@
 
 # Stow
 
-### Open-Source Android Downloader Built for Social Carousels, Highlights, Galleries & 4K Video
+### Offline Reels & Video Brain, Multi-Slide Gallery Archiver & On-Device FFmpeg Downloader for Android
 
-**Save entire Instagram Carousels & Story Highlights, Reddit Galleries, and 4K YouTube videos or MP3/FLAC audio 100% on-device — into a private, biometrically locked Media Vault with a docked audio mini-player.**
+**Save Reels, Carousels, Galleries & 4K YouTube offline, search inside spoken transcripts & jump to exact timestamps, fit clips for Discord/WhatsApp in 1 tap, and watch offline in a private Biometric Vault — zero ads, zero trackers, zero cloud.**
 
 [![Website](https://img.shields.io/badge/Website-omkarspace.github.io%2Fstow-FF4D1C?style=for-the-badge&labelColor=111214)](https://omkarspace.github.io/stow/)
 [![Latest Release](https://img.shields.io/github/v/release/omkarspace/stow?style=for-the-badge&color=FF4D1C&labelColor=111214)](https://github.com/omkarspace/stow/releases/latest)
@@ -69,10 +69,12 @@ Every great FOSS Android downloader shines at something different. Here is an ho
 | Capability | **Stow** | **Seal** *(v1.13.1, Oct 2024)* | **YTDLnis** |
 | :--- | :---: | :---: | :---: |
 | **100% On-Device (`yt-dlp` + `FFmpeg` + QuickJS)** | ✅ Active 2026 | ⚠️ Stale stable | ✅ Active 2026 |
-| **Instagram Carousels & Story Highlights** | ✅ Native + Slide Picker | ⚠️ Limited | ⚠️ Limited |
-| **Reddit Multi-Image Galleries + DASH Audio** | ✅ Native + `/s/` links | ⚠️ Video only | ⚠️ Video only |
-| **Collapsible Multi-Slide Activity Stacks** | ✅ | ❌ | ❌ |
-| **Biometric Media Vault (`FLAG_SECURE`) + Mini-Player** | ✅ Smart `@creator` tags | ❌ History list | ❌ History list |
+| **Instagram, Reddit, Bluesky, Imgur & Full-Res Pinterest Galleries** | ✅ Native + Slide Picker | ⚠️ Limited | ⚠️ Limited |
+| **Offline Video Brain (Spoken Transcript Search + Timestamp Jump)** | ✅ On-Device | ❌ | ❌ |
+| **Zero-Algorithm Offline Vertical Swipe Feed** | ✅ Built-In | ❌ | ❌ |
+| **1-Tap FFmpeg Share-Ready (Discord <10MB, WhatsApp <16MB, GIF, Strip Meta)** | ✅ Built-In | ❌ | ❌ |
+| **Podcast Mini-Player (Resume Position, ±15s, Sleep Timer) + Wi-Fi QR to PC** | ✅ Built-In | ❌ | ❌ |
+| **Biometric Media Vault (`FLAG_SECURE`) + Smart `@creator` Tags** | ✅ Built-In | ❌ History list | ❌ History list |
 | **Full Playlists, Proxy / Tor (`--proxy`), Clip Trim** | ✅ | ✅ | ✅ |
 | **Observe Sources (Auto-Watch Channels), Synced Lyrics, Terminal** | ❌ | ❌ | ✅ Best-in-class |
 
@@ -124,9 +126,9 @@ Stow supports **1,000+ websites** via `yt-dlp` plus native photo/carousel fallba
 
 1. Go to the [**Latest GitHub Release**](https://github.com/omkarspace/stow/releases/latest).
 2. Download the APK matching your phone's architecture:
-   - **`stow-v3.3.1-arm64-v8a.apk`** — Recommended for almost all modern Android phones (2018+).
-   - **`stow-v3.3.1-armeabi-v7a.apk`** — Older 32-bit Android devices.
-   - **`stow-v3.3.1-x86_64.apk`** — Android emulators / Chromebooks.
+   - **`stow-v4.0.0-arm64-v8a.apk`** — Recommended for almost all modern Android phones (2018+).
+   - **`stow-v4.0.0-armeabi-v7a.apk`** — Older 32-bit Android devices.
+   - **`stow-v4.0.0-x86_64.apk`** — Android emulators / Chromebooks.
 3. Open the downloaded `.apk` and allow *"Install from this source"* if prompted.
 4. *(Optional)* Verify APK authenticity before installing:
    ```bash
@@ -134,7 +136,7 @@ Stow supports **1,000+ websites** via `yt-dlp` plus native photo/carousel fallba
    sha256sum -c checksums.txt
 
    # Verify cryptographic GitHub Build Provenance (Sigstore)
-   gh attestation verify stow-v3.3.1-arm64-v8a.apk --repo omkarspace/stow
+   gh attestation verify stow-v4.0.0-arm64-v8a.apk --repo omkarspace/stow
    ```
 
 ### Auto-Updates via Obtainium
@@ -222,7 +224,7 @@ Yes. Stow is 100% free, open-source, and ad-free. You can inspect the entire Kot
 <details>
 <summary><strong>Which APK file should I download from GitHub Releases?</strong></summary>
 
-Download **`stow-v3.3.1-arm64-v8a.apk`** (the `arm64-v8a` build from the latest release) for virtually any Android phone released in the last 7+ years. Use `armeabi-v7a` only for older 32-bit devices, or `x86_64` for Android emulators.
+Download **`stow-v4.0.0-arm64-v8a.apk`** (the `arm64-v8a` build from the latest release) for virtually any Android phone released in the last 7+ years. Use `armeabi-v7a` only for older 32-bit devices, or `x86_64` for Android emulators.
 </details>
 
 <details>

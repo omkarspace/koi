@@ -99,6 +99,7 @@ object FormatUtils {
             trimmed.contains("vimeo.com", true) -> "VIMEO"
             trimmed.contains("facebook.com", true) || trimmed.contains("fb.watch", true) || trimmed.contains("fb.com", true) -> "FACEBOOK"
             trimmed.contains("bsky.app", true) -> "BLUESKY"
+            trimmed.contains("imgur.com", true) -> "IMGUR"
             trimmed.contains("snapchat.com", true) -> "SNAPCHAT"
             trimmed.contains("linkedin.com", true) -> "LINKEDIN"
             trimmed.contains("tumblr.com", true) -> "TUMBLR"

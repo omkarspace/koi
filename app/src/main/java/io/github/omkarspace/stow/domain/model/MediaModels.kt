@@ -22,7 +22,9 @@ enum class Platform(val displayName: String) {
     REDDIT("Reddit"),
     PINTEREST("Pinterest"),
     TIKTOK("TikTok"),
-    YOUTUBE_SHORTS("YouTube")
+    YOUTUBE_SHORTS("YouTube"),
+    BLUESKY("Bluesky"),
+    IMGUR("Imgur")
 }
 
 @Keep

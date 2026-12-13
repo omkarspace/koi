@@ -275,6 +275,9 @@ class MainActivity : FragmentActivity() {
                                         state = audioState,
                                         onTogglePlayPause = { audioController.togglePlayPause() },
                                         onCycleSpeed = { audioController.cycleSpeed() },
+                                        onSeekBack15s = { audioController.seekBy(-15_000L) },
+                                        onSeekForward15s = { audioController.seekBy(15_000L) },
+                                        onCycleSleepTimer = { audioController.cycleSleepTimer() },
                                         onDismiss = { audioController.stopAndDismiss() },
                                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
                                     )

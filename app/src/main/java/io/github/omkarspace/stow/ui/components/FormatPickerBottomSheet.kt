@@ -133,6 +133,8 @@ fun FormatPickerBottomSheet(
         )
     }
     var incognito by remember(mediaInfo.id, defaultIncognito) { mutableStateOf(defaultIncognito) }
+    var selectedCollectionTag by remember(mediaInfo.id) { mutableStateOf("") }
+    var selectedSharePreset by remember(mediaInfo.id, activeTab) { mutableStateOf<String?>(null) }
     var showTrim by remember { mutableStateOf(false) }
     var trimStart by remember { mutableStateOf("") }
     var trimEnd by remember { mutableStateOf("") }
@@ -597,6 +599,88 @@ fun FormatPickerBottomSheet(
                 }
             }
 
+            if (activeTab == 0) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = "SHARE-READY FIT (OPTIONAL ON-DEVICE FFMPEG)",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = StowInkMutedOnDark
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    val sharePresets = listOf(
+                        null to "Standard",
+                        "DISCORD_10MB" to "Discord <10MB",
+                        "WHATSAPP_16MB" to "WhatsApp <16MB",
+                        "CLIP_TO_GIF" to "Clip → GIF",
+                        "CLEAN_SHARE" to "Strip Metadata"
+                    )
+                    sharePresets.forEach { (presetKey, label) ->
+                        val active = selectedSharePreset == presetKey
+                        Surface(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable {
+                                    StowHaptics.tick(view)
+                                    selectedSharePreset = presetKey
+                                },
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (active) StowVermilion.copy(alpha = 0.16f) else StowGraphite,
+                            border = BorderStroke(1.dp, if (active) StowVermilion else StowGunmetal)
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (active) StowVermilion else StowInkOnDark,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (!incognito) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = "FILE INTO VAULT COLLECTION",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = StowInkMutedOnDark
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    val quickTags = listOf("" to "Auto", "Recipes" to "#Recipes", "Workouts" to "#Workouts", "Music" to "#Music", "WatchLater" to "#WatchLater", "Coding" to "#Coding")
+                    quickTags.forEach { (tagKey, label) ->
+                        val active = selectedCollectionTag == tagKey
+                        Surface(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable {
+                                    StowHaptics.tick(view)
+                                    selectedCollectionTag = tagKey
+                                },
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (active) StowVermilion.copy(alpha = 0.16f) else StowGraphite,
+                            border = BorderStroke(1.dp, if (active) StowVermilion else StowGunmetal)
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (active) StowVermilion else StowInkOnDark,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
             Spacer(modifier = Modifier.height(16.dp))
 
             // 5. Tactile Vermilion Primary CTA
@@ -620,7 +704,9 @@ fun FormatPickerBottomSheet(
                     } else null
                     val fmt = baseFmt.copy(
                         trimSection = trim,
-                        liveFromStart = mediaInfo.isLive && liveFromStart
+                        liveFromStart = mediaInfo.isLive && liveFromStart,
+                        customTag = selectedCollectionTag,
+                        shareReadyPresetName = if (activeTab == 0) selectedSharePreset else null
                     )
                     FormatPickerMemory.lastTab = activeTab
                     FormatPickerMemory.lastEmbedSubs = embedSubtitles

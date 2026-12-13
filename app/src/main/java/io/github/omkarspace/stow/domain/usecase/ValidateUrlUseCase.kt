@@ -59,6 +59,14 @@ class ValidateUrlUseCase {
         "^https?://(?:www\\.|m\\.)?(?:youtube\\.com/shorts/([A-Za-z0-9_-]{6,20})|youtu\\.be/([A-Za-z0-9_-]{6,20}))(?:/|\\?|$).*",
         Pattern.CASE_INSENSITIVE
     )
+    private val blueskyPattern = Pattern.compile(
+        "^https?://(?:www\\.)?bsky\\.app/profile/([A-Za-z0-9._:-]+)/post/([A-Za-z0-9]+)(?:/|\\?|$).*",
+        Pattern.CASE_INSENSITIVE
+    )
+    private val imgurPattern = Pattern.compile(
+        "^https?://(?:www\\.|m\\.)?imgur\\.com/(?:(?:a|gallery)/)?([A-Za-z0-9-]{5,40})(?:/|\\?|$).*",
+        Pattern.CASE_INSENSITIVE
+    )
 
     fun extractAllUrls(input: String): List<String> {
         val urls = mutableListOf<String>()
@@ -269,6 +277,38 @@ class ValidateUrlUseCase {
                     shortcode = videoId,
                     kind = UrlKind.REEL,
                     platform = Platform.YOUTUBE_SHORTS
+                )
+            )
+        }
+
+        // 9. Bluesky (multi-photo posts & videos via public ATProto API)
+        val bskyMatcher = blueskyPattern.matcher(rawUrl)
+        if (bskyMatcher.matches()) {
+            val handle = bskyMatcher.group(1) ?: return Result.failure(CustomThrowable(AppError.InvalidUrl))
+            val rkey = bskyMatcher.group(2) ?: return Result.failure(CustomThrowable(AppError.InvalidUrl))
+            return Result.success(
+                ParsedUrl(
+                    rawUrl = rawUrl,
+                    canonicalUrl = "https://bsky.app/profile/$handle/post/$rkey",
+                    shortcode = rkey,
+                    kind = UrlKind.POST,
+                    platform = Platform.BLUESKY
+                )
+            )
+        }
+
+        // 10. Imgur (multi-image albums, galleries, and single media posts)
+        val imgurMatcher = imgurPattern.matcher(rawUrl)
+        if (imgurMatcher.matches()) {
+            val rawId = imgurMatcher.group(1) ?: return Result.failure(CustomThrowable(AppError.InvalidUrl))
+            val albumId = rawId.substringAfterLast("-").ifBlank { rawId }
+            return Result.success(
+                ParsedUrl(
+                    rawUrl = rawUrl,
+                    canonicalUrl = rawUrl.substringBefore("?"),
+                    shortcode = albumId,
+                    kind = UrlKind.POST,
+                    platform = Platform.IMGUR
                 )
             )
         }

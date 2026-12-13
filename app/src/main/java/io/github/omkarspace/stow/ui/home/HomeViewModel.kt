@@ -257,7 +257,9 @@ class HomeViewModel(
                         (parsedPreCheck.platform == Platform.TIKTOK && parsedPreCheck.kind == UrlKind.POST) ||
                         parsedPreCheck.platform == Platform.REDDIT ||
                         parsedPreCheck.platform == Platform.X_TWITTER ||
-                        parsedPreCheck.platform == Platform.PINTEREST
+                        parsedPreCheck.platform == Platform.PINTEREST ||
+                        parsedPreCheck.platform == Platform.BLUESKY ||
+                        parsedPreCheck.platform == Platform.IMGUR
                     )
                 if (shouldTryFastNativeFirst && parsedPreCheck != null) {
                     _uiState.update { it.copy(extractionStatus = "Checking fast media extractor...") }

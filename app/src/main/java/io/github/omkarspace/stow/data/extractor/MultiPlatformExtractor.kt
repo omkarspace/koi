@@ -65,6 +65,8 @@ class MultiPlatformExtractor(
                     Platform.PINTEREST -> extractGenericMetaHtml(parsedUrl)
                     Platform.TIKTOK -> extractTikTok(parsedUrl, preferDataSaver, allowThirdPartyFallback)
                     Platform.YOUTUBE_SHORTS -> extractYouTubeShorts(parsedUrl, preferDataSaver)
+                    Platform.BLUESKY -> extractBluesky(parsedUrl)
+                    Platform.IMGUR -> extractImgur(parsedUrl)
                     Platform.INSTAGRAM -> Result.failure(CustomThrowable(AppError.ParserOutdated))
                 }
             } catch (ce: CancellationException) {
@@ -423,10 +425,152 @@ class MultiPlatformExtractor(
         }
     }
 
+    private fun extractBluesky(parsedUrl: ParsedUrl): Result<List<MediaCandidate>> {
+        val m = Regex("""bsky\.app/profile/([^/]+)/post/([A-Za-z0-9]+)""", RegexOption.IGNORE_CASE)
+            .find(parsedUrl.canonicalUrl)
+            ?: return Result.failure(CustomThrowable(AppError.InvalidUrl))
+        val handle = m.groupValues[1]
+        val rkey = m.groupValues[2]
+        val atUri = URLEncoder.encode("at://$handle/app.bsky.feed.post/$rkey", "UTF-8")
+        val apiUrl = "https://public.api.bsky.app/xrpc/app.bsky.feed.getPostThread?uri=$atUri&depth=0"
+        val request = Request.Builder().url(apiUrl).header("User-Agent", ua).build()
+
+        okHttpClient.newCall(request).execute().use { response ->
+            ExtractionLogger.log("BLUESKY", "HTTP ${response.code}")
+            if (response.code == 404) return Result.failure(CustomThrowable(AppError.PostNotFound))
+            if (!response.isSuccessful) return Result.failure(CustomThrowable(AppError.ParserOutdated))
+            val body = response.body?.string() ?: return Result.failure(CustomThrowable(AppError.ParserOutdated))
+            return parseBlueskyThreadJson(body, parsedUrl)
+        }
+    }
+
+    internal fun parseBlueskyThreadJson(body: String, parsedUrl: ParsedUrl): Result<List<MediaCandidate>> {
+        val root = runCatching { json.parseToJsonElement(body) as? JsonObject }.getOrNull()
+            ?: return Result.failure(CustomThrowable(AppError.ParserOutdated))
+        val post = root["thread"]?.jsonObject?.get("post")?.jsonObject
+            ?: return Result.failure(CustomThrowable(AppError.PostNotFound))
+        val author = post["author"]?.jsonObject?.get("handle")?.jsonPrimitive?.content
+        val caption = post["record"]?.jsonObject?.get("text")?.jsonPrimitive?.content
+        val embed = post["embed"]?.jsonObject ?: return Result.failure(CustomThrowable(AppError.PostNotFound))
+
+        val candidates = mutableListOf<MediaCandidate>()
+
+        fun collectImages(embedObj: JsonObject) {
+            val images = embedObj["images"]?.jsonArray ?: return
+            images.forEach { el ->
+                val imgObj = el as? JsonObject ?: return@forEach
+                val fullsize = imgObj["fullsize"]?.jsonPrimitive?.content
+                    ?: imgObj["thumb"]?.jsonPrimitive?.content
+                    ?: return@forEach
+                val thumb = imgObj["thumb"]?.jsonPrimitive?.content ?: fullsize
+                val alt = imgObj["alt"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
+                candidates.add(
+                    MediaCandidate(
+                        shortcode = parsedUrl.shortcode,
+                        slideIndex = candidates.size,
+                        mediaType = MediaType.IMAGE,
+                        downloadUrl = fullsize,
+                        thumbnailUrl = thumb,
+                        caption = listOfNotNull(caption, alt).joinToString(" · ").takeIf { it.isNotBlank() },
+                        creatorHandle = author,
+                        platform = Platform.BLUESKY,
+                        sourceUrl = parsedUrl.canonicalUrl
+                    )
+                )
+            }
+        }
+
+        collectImages(embed)
+        // Quoted/recordWithMedia embeds wrap media inside `embed.media`
+        embed["media"]?.jsonObject?.let { mediaObj ->
+            collectImages(mediaObj)
+        }
+
+        // Video playlist embed
+        val videoPlaylist = embed["playlist"]?.jsonPrimitive?.content
+            ?: embed["media"]?.jsonObject?.get("playlist")?.jsonPrimitive?.content
+        if (!videoPlaylist.isNullOrBlank() && candidates.isEmpty()) {
+            val thumb = embed["thumbnail"]?.jsonPrimitive?.content
+                ?: embed["media"]?.jsonObject?.get("thumbnail")?.jsonPrimitive?.content
+            candidates.add(
+                MediaCandidate(
+                    shortcode = parsedUrl.shortcode,
+                    slideIndex = 0,
+                    mediaType = MediaType.VIDEO,
+                    downloadUrl = videoPlaylist,
+                    thumbnailUrl = thumb,
+                    caption = caption,
+                    creatorHandle = author,
+                    platform = Platform.BLUESKY,
+                    sourceUrl = parsedUrl.canonicalUrl
+                )
+            )
+        }
+
+        return if (candidates.isNotEmpty()) Result.success(candidates)
+        else Result.failure(CustomThrowable(AppError.PostNotFound))
+    }
+
+    private fun extractImgur(parsedUrl: ParsedUrl): Result<List<MediaCandidate>> {
+        val request = Request.Builder()
+            .url(parsedUrl.canonicalUrl)
+            .header("User-Agent", ua)
+            .header("Accept", "text/html,application/xhtml+xml")
+            .build()
+        okHttpClient.newCall(request).execute().use { response ->
+            ExtractionLogger.log("IMGUR", "HTTP ${response.code}")
+            if (response.code == 404) return Result.failure(CustomThrowable(AppError.PostNotFound))
+            if (!response.isSuccessful) return Result.failure(CustomThrowable(AppError.ParserOutdated))
+            val html = response.body?.string() ?: ""
+            return parseImgurHtml(html, parsedUrl)
+        }
+    }
+
+    internal fun parseImgurHtml(html: String, parsedUrl: ParsedUrl): Result<List<MediaCandidate>> {
+        val title = matchFirst(ogDescPattern, html)?.replace("&amp;", "&")?.replace("&quot;", "\"")
+        val mediaUrls = linkedSetOf<String>()
+        val directPattern = Regex("""https://i\.imgur\.com/([A-Za-z0-9]{5,12})\.(mp4|jpg|jpeg|png|webp|gif)""", RegexOption.IGNORE_CASE)
+        directPattern.findAll(html).forEach { m ->
+            val url = m.value
+            // Skip tiny Imgur square thumbnail variants (e.g. ending in b.jpg / s.jpg / t.jpg) if full asset exists
+            if (!url.contains("imgur.com/favicon", ignoreCase = true)) {
+                mediaUrls.add(url)
+            }
+        }
+        if (mediaUrls.isNotEmpty()) {
+            val candidates = mediaUrls.take(40).mapIndexed { idx, url ->
+                val isVid = url.endsWith(".mp4", ignoreCase = true)
+                MediaCandidate(
+                    shortcode = parsedUrl.shortcode,
+                    slideIndex = idx,
+                    mediaType = if (isVid) MediaType.VIDEO else MediaType.IMAGE,
+                    downloadUrl = url,
+                    thumbnailUrl = if (isVid) url.replace(".mp4", ".jpg", ignoreCase = true) else url,
+                    caption = title,
+                    platform = Platform.IMGUR,
+                    sourceUrl = parsedUrl.canonicalUrl
+                )
+            }
+            return Result.success(candidates)
+        }
+        return parseGenericMetaHtml(html, parsedUrl)
+    }
+
+    private fun upgradePinterestOriginalUrl(url: String): String {
+        return if (url.contains("i.pinimg.com/", ignoreCase = true)) {
+            url.replace(Regex("""i\.pinimg\.com/\d+x/""", RegexOption.IGNORE_CASE), "i.pinimg.com/originals/")
+        } else {
+            url
+        }
+    }
+
     internal fun parseGenericMetaHtml(html: String, parsedUrl: ParsedUrl): Result<List<MediaCandidate>> {
         val ogVideo = matchFirst(ogVideoPattern, html)
             ?: matchFirst(mp4Pattern, html)?.replace("\\/", "/")?.replace("\\u0026", "&")
-        val ogImage = matchFirst(ogImagePattern, html)?.replace("&amp;", "&")
+        val rawOgImage = matchFirst(ogImagePattern, html)?.replace("&amp;", "&")
+        val ogImage = rawOgImage?.let {
+            if (parsedUrl.platform == Platform.PINTEREST) upgradePinterestOriginalUrl(it) else it
+        }
         val caption = matchFirst(ogDescPattern, html)?.replace("&amp;", "&")?.replace("&quot;", "\"")
 
         val candidate = when {

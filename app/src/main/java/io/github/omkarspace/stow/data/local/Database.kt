@@ -35,7 +35,10 @@ data class DownloadedMediaEntity(
     @ColumnInfo(name = "creator_handle") val creatorHandle: String = "",
     @ColumnInfo(name = "platform") val platform: String = "INSTAGRAM",
     @ColumnInfo(name = "is_favorite") val isFavorite: Boolean = false,
-    @ColumnInfo(name = "tag") val tag: String = ""
+    @ColumnInfo(name = "tag") val tag: String = "",
+    @ColumnInfo(name = "transcript_text") val transcriptText: String = "",
+    @ColumnInfo(name = "transcript_cues_json") val transcriptCuesJson: String = "",
+    @ColumnInfo(name = "last_position_ms") val lastPositionMs: Long = 0L
 )
 
 @Entity(tableName = "queue_tasks")
@@ -80,7 +83,10 @@ interface DownloadedMediaDao {
         val merged = if (prev != null) {
             entity.copy(
                 isFavorite = entity.isFavorite || prev.isFavorite,
-                tag = entity.tag.ifBlank { prev.tag }
+                tag = entity.tag.ifBlank { prev.tag },
+                transcriptText = entity.transcriptText.ifBlank { prev.transcriptText },
+                transcriptCuesJson = entity.transcriptCuesJson.ifBlank { prev.transcriptCuesJson },
+                lastPositionMs = if (entity.lastPositionMs > 0L) entity.lastPositionMs else prev.lastPositionMs
             )
         } else {
             entity
@@ -93,6 +99,12 @@ interface DownloadedMediaDao {
 
     @Query("UPDATE downloaded_media SET tag = :tag WHERE id = :id")
     suspend fun setTag(id: Long, tag: String)
+
+    @Query("UPDATE downloaded_media SET last_position_ms = :positionMs WHERE id = :id")
+    suspend fun setLastPositionMs(id: Long, positionMs: Long)
+
+    @Query("UPDATE downloaded_media SET transcript_text = :text, transcript_cues_json = :cuesJson WHERE id = :id")
+    suspend fun setTranscript(id: Long, text: String, cuesJson: String)
 
     @Query("DELETE FROM downloaded_media WHERE id = :id")
     suspend fun deleteById(id: Long)
@@ -150,9 +162,17 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
     }
 }
 
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE downloaded_media ADD COLUMN transcript_text TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE downloaded_media ADD COLUMN transcript_cues_json TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE downloaded_media ADD COLUMN last_position_ms INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
 @Database(
     entities = [DownloadedMediaEntity::class, QueueTaskEntity::class],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class StowDatabase : RoomDatabase() {

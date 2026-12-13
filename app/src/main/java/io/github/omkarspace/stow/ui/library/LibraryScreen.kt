@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PlayCircleFilled
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Sort
@@ -64,6 +65,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SnackbarDuration
@@ -92,16 +94,21 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import io.github.omkarspace.stow.StowApplication
 import io.github.omkarspace.stow.core.util.AndroidIntentHelper
 import io.github.omkarspace.stow.core.util.FormatUtils
 import io.github.omkarspace.stow.core.util.StowHaptics
+import io.github.omkarspace.stow.data.engine.ShareReadyPreset
 import io.github.omkarspace.stow.data.local.DownloadedMediaEntity
+import io.github.omkarspace.stow.ui.components.LanShareDialog
 import io.github.omkarspace.stow.ui.components.MediaPreviewDialog
+import io.github.omkarspace.stow.ui.components.OfflineReelFeedDialog
 import io.github.omkarspace.stow.ui.components.StowCanvasHeader
 import io.github.omkarspace.stow.ui.components.StowDarkBlock
 import io.github.omkarspace.stow.ui.components.StowLavenderBadge
@@ -136,14 +143,20 @@ fun LibraryScreen(
     val pendingDeleteIds by viewModel.pendingDeleteIds.collectAsState()
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
+    val rootView = LocalView.current
     val scope = rememberCoroutineScope()
 
     var previewItem by remember { mutableStateOf<DownloadedMediaEntity?>(null) }
+    var previewStartMs by remember { mutableStateOf(0L) }
     var actionSheetItem by remember { mutableStateOf<DownloadedMediaEntity?>(null) }
     var itemToTag by remember { mutableStateOf<DownloadedMediaEntity?>(null) }
+    var lanShareItem by remember { mutableStateOf<DownloadedMediaEntity?>(null) }
+    var showOfflineFeed by remember { mutableStateOf(false) }
+    var processingLabel by remember { mutableStateOf<String?>(null) }
     var showBulkDeleteConfirm by remember { mutableStateOf(false) }
     var showSortMenu by remember { mutableStateOf(false) }
     var isRefreshing by remember { mutableStateOf(false) }
+    val appContainer = remember(context) { (context.applicationContext as StowApplication).container }
 
     val visibleItems = remember(state.items, pendingDeleteIds) {
         state.items.filterNot { pendingDeleteIds.contains(it.id) }
@@ -225,12 +238,58 @@ fun LibraryScreen(
 
                 if (state.totalCount > 0 && state.totalSizeBytes > 0L) {
                     item(span = StaggeredGridItemSpan.FullLine) {
-                        LibraryStorageBreakdownBar(
-                            totalSizeBytes = state.totalSizeBytes,
-                            videoSizeBytes = state.videoSizeBytes,
-                            audioSizeBytes = state.audioSizeBytes,
-                            imageSizeBytes = state.imageSizeBytes
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            LibraryStorageBreakdownBar(
+                                totalSizeBytes = state.totalSizeBytes,
+                                videoSizeBytes = state.videoSizeBytes,
+                                audioSizeBytes = state.audioSizeBytes,
+                                imageSizeBytes = state.imageSizeBytes
+                            )
+                            if (state.videoCount > 0) {
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .clickable {
+                                            StowHaptics.snap(rootView)
+                                            showOfflineFeed = true
+                                        },
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = StowPineDark,
+                                    border = BorderStroke(1.dp, StowLavender.copy(alpha = 0.55f))
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.PlayCircleFilled,
+                                                contentDescription = null,
+                                                tint = StowLavender,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Text(
+                                                text = "OFFLINE SWIPE FEED · ${state.videoCount} VIDEOS",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = StowInkOnDark
+                                            )
+                                        }
+                                        Text(
+                                            text = "WATCH →",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = StowLavender
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -247,7 +306,7 @@ fun LibraryScreen(
                                 onValueChange = { viewModel.setSearchQuery(it) },
                                 placeholder = {
                                     Text(
-                                        text = "Search title, @creator, tag...",
+                                        text = "Search title, @creator, tag, or spoken words...",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f)
                                     )
@@ -454,6 +513,7 @@ fun LibraryScreen(
                                     } else if (isAudio && onPlayAudio != null) {
                                         onPlayAudio(item)
                                     } else {
+                                        previewStartMs = (state.transcriptMatches[item.id]?.startSec ?: 0) * 1000L
                                         previewItem = item
                                     }
                                 },
@@ -597,6 +657,23 @@ fun LibraryScreen(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
+                                state.transcriptMatches[item.id]?.let { match ->
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Surface(
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = StowLavender.copy(alpha = 0.2f),
+                                        border = BorderStroke(1.dp, StowLavender.copy(alpha = 0.7f))
+                                    ) {
+                                        Text(
+                                            text = "⏱ ${match.formattedTime} · ${match.snippet}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = StowLavender,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -685,6 +762,104 @@ fun LibraryScreen(
                 }
                 ActionSheetRow(
                     icon = Icons.Default.Share,
+                    label = "Send to PC (Wi-Fi QR · Local LAN)",
+                    tint = StowLavender,
+                    onClick = {
+                        actionSheetItem = null
+                        lanShareItem = item
+                    }
+                )
+                if (isVideo && onPlayAudio != null) {
+                    ActionSheetRow(
+                        icon = Icons.Default.PlayCircleFilled,
+                        label = "Listen in background (Podcast Mini-Player)",
+                        onClick = {
+                            actionSheetItem = null
+                            onPlayAudio(item)
+                        }
+                    )
+                }
+                if (isVideo) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "SHARE-READY FFMPEG TOOLS (100% OFFLINE)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = StowInkMutedOnDark,
+                        modifier = Modifier.padding(vertical = 4.dp)
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf(ShareReadyPreset.DISCORD_10MB, ShareReadyPreset.WHATSAPP_16MB).forEach { preset ->
+                            OutlinedButton(
+                                onClick = {
+                                    actionSheetItem = null
+                                    processingLabel = preset.label
+                                    scope.launch {
+                                        val res = appContainer.mediaProcessor.processLocalMedia(
+                                            sourceUri = item.mediaStoreUri,
+                                            baseTitle = item.title.ifBlank { item.fileName },
+                                            preset = preset,
+                                            durationSecHint = item.durationSec
+                                        )
+                                        processingLabel = null
+                                        if (res.isSuccess) {
+                                            appContainer.mediaProcessor.shareProcessedOutput(res.getOrThrow())
+                                        } else {
+                                            snackbarHostState.showSnackbar(res.exceptionOrNull()?.message ?: "Processing failed")
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, StowPineMuted)
+                            ) {
+                                Text(preset.badge, style = MaterialTheme.typography.labelSmall, color = StowInkOnDark)
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf(ShareReadyPreset.CLIP_TO_GIF, ShareReadyPreset.CLEAN_SHARE).forEach { preset ->
+                            OutlinedButton(
+                                onClick = {
+                                    actionSheetItem = null
+                                    processingLabel = preset.label
+                                    scope.launch {
+                                        val res = appContainer.mediaProcessor.processLocalMedia(
+                                            sourceUri = item.mediaStoreUri,
+                                            baseTitle = item.title.ifBlank { item.fileName },
+                                            preset = preset,
+                                            durationSecHint = item.durationSec
+                                        )
+                                        processingLabel = null
+                                        if (res.isSuccess) {
+                                            appContainer.mediaProcessor.shareProcessedOutput(res.getOrThrow())
+                                        } else {
+                                            snackbarHostState.showSnackbar(res.exceptionOrNull()?.message ?: "Processing failed")
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, StowPineMuted)
+                            ) {
+                                Text(
+                                    if (preset == ShareReadyPreset.CLIP_TO_GIF) "TO GIF" else "STRIP META",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = StowInkOnDark
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                ActionSheetRow(
+                    icon = Icons.Default.Share,
                     label = "Share media",
                     onClick = {
                         actionSheetItem = null
@@ -746,10 +921,68 @@ fun LibraryScreen(
             isVideo = item.mediaType == "VIDEO",
             isAudio = item.mediaType == "AUDIO",
             title = item.title.ifBlank { item.fileName },
+            initialPositionMs = previewStartMs,
             positionLabel = posLabel,
-            onPrevious = prevItem?.let { { previewItem = it } },
-            onNext = nextItem?.let { { previewItem = it } },
-            onDismiss = { previewItem = null }
+            onPrevious = prevItem?.let {
+                {
+                    previewStartMs = 0L
+                    previewItem = it
+                }
+            },
+            onNext = nextItem?.let {
+                {
+                    previewStartMs = 0L
+                    previewItem = it
+                }
+            },
+            onDismiss = {
+                previewStartMs = 0L
+                previewItem = null
+            }
+        )
+    }
+
+    if (showOfflineFeed) {
+        val offlineVideos = remember(visibleItems) {
+            visibleItems.filter { it.mediaType == "VIDEO" && it.mediaStoreUri.isNotBlank() }
+        }
+        OfflineReelFeedDialog(
+            videos = offlineVideos,
+            onDismiss = { showOfflineFeed = false }
+        )
+    }
+
+    lanShareItem?.let { item ->
+        LanShareDialog(
+            item = item,
+            lanShareServer = appContainer.lanShareServer,
+            onCopied = {
+                scope.launch { snackbarHostState.showSnackbar("Copied local Wi-Fi URL") }
+            },
+            onDismiss = { lanShareItem = null }
+        )
+    }
+
+    processingLabel?.let { label ->
+        AlertDialog(
+            onDismissRequest = {},
+            containerColor = StowPineDark,
+            title = { Text("Processing on-device", style = MaterialTheme.typography.titleLarge, color = StowInkOnDark) },
+            text = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    androidx.compose.material3.CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                        color = StowLavender
+                    )
+                    Text(label, style = MaterialTheme.typography.bodyMedium, color = StowInkMutedOnDark)
+                }
+            },
+            confirmButton = {},
+            shape = RoundedCornerShape(22.dp)
         )
     }
 

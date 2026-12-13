@@ -62,7 +62,9 @@ data class StowFormatOption(
     val isThumbnailOnly: Boolean = false,
     val liveFromStart: Boolean = false,
     val sponsorBlockOverride: Boolean? = null,
-    val extraArgsOverride: String = ""
+    val extraArgsOverride: String = "",
+    val customTag: String = "",
+    val shareReadyPresetName: String? = null
 )
 
 @Serializable
@@ -660,6 +662,13 @@ class YtDlpEngine(
                     addOption("--convert-subs", "srt")
                     val langSpec = if (prefs.subtitleLang.equals("all", ignoreCase = true)) "all" else "${prefs.subtitleLang}.*"
                     addOption("--sub-langs", langSpec)
+                } else if (allowSubtitlesAndChapters && !isIncognito && !format.isAudio && isYouTubeUrl(mediaInfo.sourceUrl)) {
+                    // Offline Video Brain: fetch lightweight subtitles to index spoken words locally
+                    addOption("--write-subs")
+                    addOption("--write-auto-subs")
+                    addOption("--convert-subs", "srt")
+                    val langSpec = if (prefs.subtitleLang.equals("all", ignoreCase = true)) "en.*" else "${prefs.subtitleLang}.*,en.*"
+                    addOption("--sub-langs", langSpec)
                 }
             }
         }
@@ -771,6 +780,43 @@ class YtDlpEngine(
                 else -> classifyOutputMediaType(ext, format.isAudio)
             }
 
+            val parsedTranscript = if (!isIncognito && !format.isSubtitleOnly && !format.isThumbnailOnly) {
+                val subFile = pickSubtitleFile(tempDir)
+                if (subFile != null && subFile.length() in 1L..2_000_000L) {
+                    runCatching {
+                        io.github.omkarspace.stow.util.TranscriptParser.parseSubtitleContent(subFile.readText())
+                    }.getOrNull()
+                } else null
+            } else null
+
+            val sharePreset = format.shareReadyPresetName
+                ?.let { name -> runCatching { ShareReadyPreset.valueOf(name) }.getOrNull() }
+            val finalFile: File
+            val finalExt: String
+            val finalMediaType: MediaType
+            if (sharePreset != null && !format.isAudio && !format.isSubtitleOnly && !format.isThumbnailOnly) {
+                onProgress(95, "", "Fitting for ${sharePreset.badge}...")
+                val processed = StowMediaProcessor(context).processLocalMedia(
+                    sourceUri = android.net.Uri.fromFile(outputFile).toString(),
+                    baseTitle = mediaInfo.title,
+                    preset = sharePreset,
+                    durationSecHint = mediaInfo.durationSec
+                ).getOrNull()
+                if (processed != null && processed.file.exists() && processed.file.length() > 0L) {
+                    finalFile = processed.file
+                    finalExt = sharePreset.outputExt
+                    finalMediaType = if (sharePreset == ShareReadyPreset.CLIP_TO_GIF) MediaType.IMAGE else MediaType.VIDEO
+                } else {
+                    finalFile = outputFile
+                    finalExt = ext
+                    finalMediaType = mediaType
+                }
+            } else {
+                finalFile = outputFile
+                finalExt = ext
+                finalMediaType = mediaType
+            }
+
             val displayFileName = buildOutputFileName(
                 template = prefs.filenameTemplate,
                 namingPattern = prefs.namingPattern,
@@ -778,7 +824,7 @@ class YtDlpEngine(
                 creator = mediaInfo.creator,
                 platform = mediaInfo.platform,
                 id = mediaInfo.id,
-                ext = ext
+                ext = finalExt
             )
             val resolvedAlbum = resolveAlbumPath(
                 baseAlbum = prefs.albumName,
@@ -787,19 +833,25 @@ class YtDlpEngine(
             )
 
             val published = mediaStoreWriter.publishLocalFile(
-                sourceFile = outputFile,
+                sourceFile = finalFile,
                 fileName = displayFileName,
-                mediaType = mediaType,
+                mediaType = finalMediaType,
                 options = SaveOptions(
                     albumName = resolvedAlbum,
                     customOutputTreeUri = prefs.customOutputTreeUri
                 )
             ).getOrThrow()
 
+            val resolvedTag = format.customTag.trim().ifBlank {
+                buildSmartAutoTag(
+                    platform = mediaInfo.platform,
+                    creatorHandle = mediaInfo.creator
+                )
+            }
             val entity = DownloadedMediaEntity(
                 shortcode = mediaInfo.id,
                 slideIndex = if (format.isSubtitleOnly) -1 else 0,
-                mediaType = mediaType.name,
+                mediaType = finalMediaType.name,
                 mediaStoreUri = published.mediaStoreUri,
                 fileName = published.fileName,
                 fileSizeBytes = published.fileSize,
@@ -810,10 +862,9 @@ class YtDlpEngine(
                 caption = mediaInfo.description.orEmpty(),
                 creatorHandle = mediaInfo.creator,
                 platform = mediaInfo.platform.uppercase(),
-                tag = buildSmartAutoTag(
-                    platform = mediaInfo.platform,
-                    creatorHandle = mediaInfo.creator
-                )
+                tag = resolvedTag,
+                transcriptText = parsedTranscript?.plainText.orEmpty(),
+                transcriptCuesJson = parsedTranscript?.cuesJson.orEmpty()
             )
             if (!isIncognito) {
                 downloadedMediaDao.upsertPreservingMeta(entity)

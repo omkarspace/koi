@@ -35,6 +35,10 @@
     <fields>;
     <methods>;
 }
+-keepclassmembers class io.github.omkarspace.stow.util.TranscriptCue {
+    <fields>;
+    <methods>;
+}
 -keepclassmembers class io.github.omkarspace.stow.data.engine.Stow* {
     <fields>;
     <methods>;

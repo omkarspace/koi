@@ -57,6 +57,9 @@ fun DockedAudioMiniPlayer(
     state: AudioMiniPlayerState,
     onTogglePlayPause: () -> Unit,
     onCycleSpeed: () -> Unit,
+    onSeekBack15s: () -> Unit = {},
+    onSeekForward15s: () -> Unit = {},
+    onCycleSleepTimer: () -> Unit = {},
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -91,13 +94,73 @@ fun DockedAudioMiniPlayer(
                         overflow = TextOverflow.Ellipsis
                     )
                     val timeLabel = "${FormatUtils.formatTimeMs(state.positionMs)} / ${FormatUtils.formatTimeMs(state.durationMs)}"
+                    val sleepLabel = if (state.sleepTimerRemainingSec > 0) {
+                        " · ☾ ${(state.sleepTimerRemainingSec + 59) / 60}m"
+                    } else ""
                     Text(
-                        text = "$timeLabel · OFFLINE AUDIO",
+                        text = "$timeLabel$sleepLabel",
                         style = MaterialTheme.typography.labelSmall,
-                        color = StowInkMutedOnDark,
+                        color = if (state.sleepTimerRemainingSec > 0) StowVermilion else StowInkMutedOnDark,
                         maxLines = 1
                     )
                 }
+                Surface(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable {
+                            StowHaptics.tick(view)
+                            onSeekBack15s()
+                        },
+                    shape = RoundedCornerShape(8.dp),
+                    color = StowGraphite,
+                    border = BorderStroke(1.dp, StowGunmetal)
+                ) {
+                    Text(
+                        text = "-15s",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = StowInkMutedOnDark,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(4.dp))
+                Surface(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable {
+                            StowHaptics.tick(view)
+                            onSeekForward15s()
+                        },
+                    shape = RoundedCornerShape(8.dp),
+                    color = StowGraphite,
+                    border = BorderStroke(1.dp, StowGunmetal)
+                ) {
+                    Text(
+                        text = "+15s",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = StowInkMutedOnDark,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(4.dp))
+                Surface(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable {
+                            StowHaptics.tick(view)
+                            onCycleSleepTimer()
+                        },
+                    shape = RoundedCornerShape(8.dp),
+                    color = if (state.sleepTimerRemainingSec > 0) StowVermilion.copy(alpha = 0.2f) else StowGraphite,
+                    border = BorderStroke(1.dp, if (state.sleepTimerRemainingSec > 0) StowVermilion else StowGunmetal)
+                ) {
+                    Text(
+                        text = if (state.sleepTimerRemainingSec > 0) "☾${(state.sleepTimerRemainingSec + 59) / 60}m" else "☾",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (state.sleepTimerRemainingSec > 0) StowVermilion else StowInkMutedOnDark,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(4.dp))
                 Surface(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
@@ -113,6 +176,7 @@ fun DockedAudioMiniPlayer(
                         0.75f -> "0.75x"
                         1.25f -> "1.25x"
                         1.5f -> "1.5x"
+                        1.75f -> "1.75x"
                         2f -> "2x"
                         else -> "1x"
                     }

@@ -57,6 +57,7 @@ data class LibraryUiState(
     val videoSizeBytes: Long = 0L,
     val imageSizeBytes: Long = 0L,
     val audioSizeBytes: Long = 0L,
+    val transcriptMatches: Map<Long, io.github.omkarspace.stow.util.TranscriptMatch> = emptyMap(),
     val isLoading: Boolean = false
 )
 

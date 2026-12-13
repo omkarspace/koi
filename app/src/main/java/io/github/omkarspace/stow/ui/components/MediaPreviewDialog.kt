@@ -92,6 +92,7 @@ fun MediaPreviewDialog(
     isVideo: Boolean,
     title: String,
     isAudio: Boolean = false,
+    initialPositionMs: Long = 0L,
     positionLabel: String? = null,
     onPrevious: (() -> Unit)? = null,
     onNext: (() -> Unit)? = null,
@@ -181,6 +182,9 @@ fun MediaPreviewDialog(
                                 }
                             })
                             prepare()
+                            if (initialPositionMs > 0L) {
+                                seekTo(initialPositionMs)
+                            }
                             playWhenReady = true
                         }
                     }

@@ -62,7 +62,7 @@ object AppConfig {
         "pinterest.", "pin.it",
         "soundcloud.com", "twitch.tv",
         "vimeo.com", "facebook.com", "fb.watch", "fb.com",
-        "bsky.app", "snapchat.com", "linkedin.com", "tumblr.com",
+        "bsky.app", "imgur.com", "snapchat.com", "linkedin.com", "tumblr.com",
         "dailymotion.com", "dai.ly", "bilibili.com", "b23.tv",
         "bandcamp.com", "vk.com", "vkvideo.ru"
     )
