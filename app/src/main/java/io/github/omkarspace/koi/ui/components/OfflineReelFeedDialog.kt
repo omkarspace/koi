@@ -151,12 +151,12 @@ fun OfflineReelFeedDialog(
 
     val currentItem = videos.getOrNull(pagerState.currentPage)
     val currentCues = remember(currentItem?.id, currentItem?.transcriptCuesJson) {
-        currentItem?.transcriptCuesJson?.takeIf { it.isNotBlank() }?.let {
-            TranscriptParser.deserializeCues(it)
-        }.orEmpty()
+        currentItem?.transcriptCuesJson?.let { TranscriptParser.decodeCues(it) }.orEmpty()
     }
     val activeCaptionText = remember(currentCues, positionMs) {
-        currentCues.firstOrNull { positionMs in it.startMs..it.endMs }?.text
+        val sec = (positionMs / 1000L).toInt()
+        val cue = currentCues.lastOrNull { it.startSec <= sec }
+        if (cue != null && sec - cue.startSec <= 6) cue.text else null
     }
 
     Dialog(

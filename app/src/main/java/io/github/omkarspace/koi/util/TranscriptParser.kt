@@ -108,11 +108,16 @@ object TranscriptParser {
         return ParsedTranscript(plainText = plain, cuesJson = cuesJson, cueCount = cues.size)
     }
 
+    fun decodeCues(cuesJson: String): List<TranscriptCue> {
+        if (cuesJson.isBlank()) return emptyList()
+        return runCatching { json.decodeFromString<List<TranscriptCue>>(cuesJson) }.getOrDefault(emptyList())
+    }
+
     fun findMatch(cuesJson: String, query: String): TranscriptMatch? {
         val q = query.trim().lowercase()
         if (q.length < 2 || cuesJson.isBlank()) return null
-        val cues = runCatching { json.decodeFromString<List<TranscriptCue>>(cuesJson) }.getOrNull()
-            ?: return null
+        val cues = decodeCues(cuesJson)
+        if (cues.isEmpty()) return null
         val hit = cues.firstOrNull { it.text.lowercase().contains(q) } ?: return null
         return TranscriptMatch(
             startSec = hit.startSec,

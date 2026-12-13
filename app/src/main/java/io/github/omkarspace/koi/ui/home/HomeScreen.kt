@@ -245,7 +245,7 @@ fun HomeScreen(
         state.isValidating || state.isExtracting ->
             state.extractionStatus ?: "Inspecting stream on-device…"
         activeTask != null -> buildString {
-            append(activeTask.title.ifBlank { "Catching stream…" })
+            append(activeTask.mediaInfo.title.ifBlank { "Catching stream…" })
             if (activeTask.percent > 0) append(" · ${activeTask.percent}%")
             if (activeTask.speed.isNotBlank()) append(" · ${activeTask.speed}")
         }
