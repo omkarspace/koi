@@ -4,18 +4,8 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <path
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="4.4"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M34,67 L34,70.5 C34,73.54 36.46,76 39.5,76 L68.5,76 C71.54,76 74,73.54 74,70.5 L74,67" />
-
+    <!-- Android 13+ Material You Monochrome Origami Koi Silhouette (Transparent Canvas) -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M49.5,31 L58.5,31 C59.6,31 60.5,31.9 60.5,33 L60.5,48.5 L67.2,48.5 C69.1,48.5 70.1,50.8 68.7,52.2 L55.6,65.2 C54.7,66.1 53.3,66.1 52.4,65.2 L39.3,52.2 C37.9,50.8 38.9,48.5 40.8,48.5 L47.5,48.5 L47.5,33 C47.5,31.9 48.4,31 49.5,31 Z" />
-
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M75,27.4 A3.6,3.6 0 1,1 74.99,27.4 Z" />
+        android:pathData="M44,30 L69,30 L80,35 L74,43 L64,46.8 L58,59 L54,53.5 L51,51 L44,56 L41,65 L51,73 L44,75 L40,83 L36,66 L35,56 L39,46 L46,37 Z" />
 </vector>

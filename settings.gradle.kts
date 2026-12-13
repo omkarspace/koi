@@ -19,6 +19,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Stow"
+rootProject.name = "Koi"
 include(":app")
 

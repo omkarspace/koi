@@ -11,14 +11,14 @@ Only the latest release on the `main` branch receives security and engine update
 
 ## Privacy & Security Guarantees
 
-- **100% Direct by Default:** Stow connects directly between your device and the target platform (or your own configured HTTP/SOCKS5/Tor proxy). Optional third-party fallback APIs (`tikwm.com`, `api.vxtwitter.com`) are strictly **OFF by default** and disclosed in the in-app Network Audit.
+- **100% Direct by Default:** Koi connects directly between your device and the target platform (or your own configured HTTP/SOCKS5/Tor proxy). Optional third-party fallback APIs (`tikwm.com`, `api.vxtwitter.com`) are strictly **OFF by default** and disclosed in the in-app Network Audit.
 - **Zero Trackers & Stripped Metadata:** Zero analytics SDKs, zero Google Play Services, and Android's encrypted `dependenciesInfo` signing block is disabled at build time (`includeInApk = false`).
-- **Scoped Storage:** Stow writes exclusively through Android's `MediaStore` API (`Movies/Stow`, `Music/Stow`, `Pictures/Stow`) or user-chosen SAF folders — never `MANAGE_EXTERNAL_STORAGE`.
+- **Scoped Storage:** Koi writes exclusively through Android's `MediaStore` API (`Movies/Koi`, `Music/Koi`, `Pictures/Koi`) or user-chosen SAF folders — never `MANAGE_EXTERNAL_STORAGE`.
 - **Automated Supply-Chain Auditing:** Continuously audited via GitHub Actions CI, Dependabot, and OpenSSF Scorecard.
 
 ## Verifying Official Releases
 
-Every official GitHub Release built via `.github/workflows/release.yml` ships with SHA-256 checksums, cryptographic **GitHub Build Provenance Attestations (Sigstore)**, and is signed with Stow's permanent release certificate:
+Every official GitHub Release built via `.github/workflows/release.yml` ships with SHA-256 checksums, cryptographic **GitHub Build Provenance Attestations (Sigstore)**, and is signed with Koi's permanent release certificate:
 
 - **APK Signing Certificate (SHA-256):**
   `CE:99:8A:02:3F:0F:CD:18:59:57:2F:9B:4E:90:62:37:35:48:29:E6:23:28:F4:61:37:2C:01:98:80:1F:A4:A2`
@@ -28,10 +28,10 @@ Every official GitHub Release built via `.github/workflows/release.yml` ships wi
 sha256sum -c checksums.txt
 
 # 2. Verify cryptographic build provenance (requires GitHub CLI)
-gh attestation verify stow-v4.0.0-arm64-v8a.apk --repo omkarspace/stow
+gh attestation verify koi-v4.0.0-arm64-v8a.apk --repo omkarspace/stow
 
 # 3. (Optional) Verify APK signing certificate fingerprint
-apksigner verify --print-certs stow-v4.0.0-arm64-v8a.apk
+apksigner verify --print-certs koi-v4.0.0-arm64-v8a.apk
 ```
 
 Passing `gh attestation verify` cryptographically proves the APK was built directly from this public repository on GitHub-hosted runners without modification.

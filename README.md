@@ -1,21 +1,21 @@
 <div align="center">
 
-<img src="docs/assets/stow-logo.svg" alt="Stow — Open-Source Android Video & Audio Downloader Logo" width="112" height="112" />
+<img src="docs/assets/koi-logo.svg" alt="Koi — Open-Source Android Media Archiver & Offline Video Brain" width="112" height="112" />
 
-# Stow
+# Koi
 
-### Offline Reels & Video Brain, Multi-Slide Gallery Archiver & On-Device FFmpeg Downloader for Android
+### Living Zen Pond Media Archiver, Offline Transcript Brain & On-Device FFmpeg Downloader for Android
 
-**Save Reels, Carousels, Galleries & 4K YouTube offline, search inside spoken transcripts & jump to exact timestamps, fit clips for Discord/WhatsApp in 1 tap, and watch offline in a private Biometric Vault — zero ads, zero trackers, zero cloud.**
+**Drop a stream. Keep it still.** Save Reels, Carousels, Galleries & 4K YouTube offline, search inside spoken transcripts & jump to exact timestamps, fit clips for Discord/WhatsApp in 1 tap, and watch offline in a private Biometric Pond — zero ads, zero trackers, zero cloud.
 
-[![Website](https://img.shields.io/badge/Website-omkarspace.github.io%2Fstow-FF4D1C?style=for-the-badge&labelColor=111214)](https://omkarspace.github.io/stow/)
-[![Latest Release](https://img.shields.io/github/v/release/omkarspace/stow?style=for-the-badge&color=FF4D1C&labelColor=111214)](https://github.com/omkarspace/stow/releases/latest)
-[![Android CI](https://img.shields.io/github/actions/workflow/status/omkarspace/stow/ci.yml?style=for-the-badge&label=CI&color=3CD08C&labelColor=111214)](https://github.com/omkarspace/stow/actions)
+[![Website](https://img.shields.io/badge/Website-omkarspace.github.io%2Fstow-FF5E3A?style=for-the-badge&labelColor=0D0C0B)](https://omkarspace.github.io/stow/)
+[![Latest Release](https://img.shields.io/github/v/release/omkarspace/stow?style=for-the-badge&color=FF5E3A&labelColor=0D0C0B)](https://github.com/omkarspace/stow/releases/latest)
+[![Android CI](https://img.shields.io/github/actions/workflow/status/omkarspace/stow/ci.yml?style=for-the-badge&label=CI&color=34D399&labelColor=0D0C0B)](https://github.com/omkarspace/stow/actions)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/omkarspace/stow/badge?style=for-the-badge)](https://scorecard.dev/viewer/?uri=github.com/omkarspace/stow)
-[![License: MIT](https://img.shields.io/github/license/omkarspace/stow?style=for-the-badge&color=F2F0E9&labelColor=111214)](LICENSE)
-[![Downloads](https://img.shields.io/github/downloads/omkarspace/stow/total?style=for-the-badge&color=FF4D1C&labelColor=111214)](https://github.com/omkarspace/stow/releases)
-[![Android API](https://img.shields.io/badge/Android-10--15%20(API%2029--35)-F2F0E9?style=for-the-badge&labelColor=111214)](https://github.com/omkarspace/stow/releases/latest)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.0%20%2B%20Compose-FF4D1C?style=for-the-badge&labelColor=111214)](https://kotlinlang.org)
+[![License: MIT](https://img.shields.io/github/license/omkarspace/stow?style=for-the-badge&color=F6F1EA&labelColor=0D0C0B)](LICENSE)
+[![Downloads](https://img.shields.io/github/downloads/omkarspace/stow/total?style=for-the-badge&color=FF5E3A&labelColor=0D0C0B)](https://github.com/omkarspace/stow/releases)
+[![Android API](https://img.shields.io/badge/Android-10--15%20(API%2029--35)-F6F1EA&labelColor=0D0C0B)](https://github.com/omkarspace/stow/releases/latest)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.0%20%2B%20Compose-FF5E3A?style=for-the-badge&labelColor=0D0C0B)](https://kotlinlang.org)
 
 <br /><br />
 
@@ -29,8 +29,8 @@
 
 ---
 
-> **TL;DR — Why Stow?**
-> **Stow** is a free, MIT open-source Android downloader built with **Kotlin** and **Jetpack Compose** that bridges the gap between minimalist **Seal** (last stable release Oct 2024) and power-user **YTDLnis**. While `yt-dlp` alone struggles with social photo carousels and dumps files straight into `Downloads/`, Stow combines on-device **`yt-dlp` Nightly + QuickJS + `FFmpeg` + `Aria2c`** (1,000+ sites, full playlists, Proxy/Tor support) with **native multi-slide extractors** (Instagram Carousels & Story Highlights, Reddit Galleries + muxed DASH video), **Share Sheet slide cherry-picking**, collapsible **Activity Stacks**, and a **Biometric Media Vault** with smart `@creator` auto-tagging and a **Docked Audio Mini-Player**.
+> **TL;DR — Why Koi?**
+> **Koi** (formerly *Stow*) is a free, MIT open-source Android media archiver built with **Kotlin** and **Jetpack Compose**. Featuring an **Obsidian Pond Dark** & **Washi Ceramic Light** spatial interface — complete with a live interactive **Living Zen Pond**, **Yin-Yang Orbit** wake-painted loader, **Leica-inspired Rotary Catch Deck**, **MUBI 3:4 Editorial Poster Vault**, **Spoken Transcript Brain**, **Zero-Chrome Still Cinema**, **Spinning-Disc Podcast Puck**, and a **Ceramic Boarding-Pass Wi-Fi QR Coaster** — Koi pairs on-device **`yt-dlp` Nightly + QuickJS + `FFmpeg` + `Aria2c`** (1,000+ sites, full playlists, Proxy/Tor) with **native multi-slide extractors** (Instagram Carousels & Story Highlights, Reddit Galleries, Bluesky, Imgur & Full-Res Pinterest).
 
 ---
 
@@ -58,15 +58,15 @@
   <p><em><strong>Activity Stacks Queue &amp; Media Vault</strong> — Live throughput telemetry, grouped carousel/highlight stacks, full-bleed masonry Media Vault, docked audio mini-player, and biometric vault lock.</em></p>
 </div>
 
-*Designed with a **Tactile Hardware** visual identity (Ceramic `#F2F0E9`, Matte Charcoal `#111214`, Signal Vermilion `#FF4D1C`, dot-matrix canvas) using bundled offline **Space Grotesk**, **Plus Jakarta Sans**, and **JetBrains Mono** typography.*
+*Designed with an **Obsidian Pond** (`#0D0C0B` / `#191716` / `#FF5E3A` molten coral) & **Washi Ceramic** (`#F6F1EA` / `#EDE5DC`) spatial identity + Material You Dynamic Color using bundled offline editorial serif, **Space Grotesk**, **Plus Jakarta Sans**, and **JetBrains Mono** typography.*
 
 ---
 
-## Honest Comparison: Stow vs. Seal vs. YTDLnis
+## Honest Comparison: Koi vs. Seal vs. YTDLnis
 
-Every great FOSS Android downloader shines at something different. Here is an honest look at where Stow wins — and where established neighbors like **YTDLnis** still lead:
+Every great FOSS Android downloader shines at something different. Here is an honest look at where Koi wins — and where established neighbors like **YTDLnis** still lead:
 
-| Capability | **Stow** | **Seal** *(v1.13.1, Oct 2024)* | **YTDLnis** |
+| Capability | **Koi** | **Seal** *(v1.13.1, Oct 2024)* | **YTDLnis** |
 | :--- | :---: | :---: | :---: |
 | **100% On-Device (`yt-dlp` + `FFmpeg` + QuickJS)** | ✅ Active 2026 | ⚠️ Stale stable | ✅ Active 2026 |
 | **Instagram, Reddit, Bluesky, Imgur & Full-Res Pinterest Galleries** | ✅ Native + Slide Picker | ⚠️ Limited | ⚠️ Limited |
@@ -126,9 +126,9 @@ Stow supports **1,000+ websites** via `yt-dlp` plus native photo/carousel fallba
 
 1. Go to the [**Latest GitHub Release**](https://github.com/omkarspace/stow/releases/latest).
 2. Download the APK matching your phone's architecture:
-   - **`stow-v4.0.0-arm64-v8a.apk`** — Recommended for almost all modern Android phones (2018+).
-   - **`stow-v4.0.0-armeabi-v7a.apk`** — Older 32-bit Android devices.
-   - **`stow-v4.0.0-x86_64.apk`** — Android emulators / Chromebooks.
+   - **`koi-v4.0.0-arm64-v8a.apk`** — Recommended for almost all modern Android phones (2018+).
+   - **`koi-v4.0.0-armeabi-v7a.apk`** — Older 32-bit Android devices.
+   - **`koi-v4.0.0-x86_64.apk`** — Android emulators / Chromebooks.
 3. Open the downloaded `.apk` and allow *"Install from this source"* if prompted.
 4. *(Optional)* Verify APK authenticity before installing:
    ```bash
@@ -136,18 +136,18 @@ Stow supports **1,000+ websites** via `yt-dlp` plus native photo/carousel fallba
    sha256sum -c checksums.txt
 
    # Verify cryptographic GitHub Build Provenance (Sigstore)
-   gh attestation verify stow-v4.0.0-arm64-v8a.apk --repo omkarspace/stow
+   gh attestation verify koi-v4.0.0-arm64-v8a.apk --repo omkarspace/stow
    ```
 
 ### Auto-Updates via Obtainium
-Track Stow directly from GitHub Releases in [**Obtainium**](https://github.com/ImranR98/Obtainium) by adding `https://github.com/omkarspace/stow` — Obtainium automatically picks your device's ABI APK (`arm64-v8a` / `armeabi-v7a` / `x86_64`).
+Track Koi directly from GitHub Releases in [**Obtainium**](https://github.com/ImranR98/Obtainium) by adding `https://github.com/omkarspace/stow` — Obtainium automatically picks your device's ABI APK (`arm64-v8a` / `armeabi-v7a` / `x86_64`).
 
 ### ReVanced External Downloader Integration
 In **YouTube ReVanced**: go to **Settings → ReVanced → Player → External downloads → Downloader package name** and enter:
 ```text
-io.github.omkarspace.stow
+io.github.omkarspace.koi
 ```
-Tapping the download button in ReVanced will open Stow's Format Picker overlay directly.
+Tapping the download button in ReVanced will open Koi's Rotary Catch Deck overlay directly.
 
 > **Requirements:** Android 10 or higher (`minSdk 29`, `targetSdk 35`).
 
@@ -224,7 +224,7 @@ Yes. Stow is 100% free, open-source, and ad-free. You can inspect the entire Kot
 <details>
 <summary><strong>Which APK file should I download from GitHub Releases?</strong></summary>
 
-Download **`stow-v4.0.0-arm64-v8a.apk`** (the `arm64-v8a` build from the latest release) for virtually any Android phone released in the last 7+ years. Use `armeabi-v7a` only for older 32-bit devices, or `x86_64` for Android emulators.
+Download **`koi-v4.0.0-arm64-v8a.apk`** (the `arm64-v8a` build from the latest release) for virtually any Android phone released in the last 7+ years. Use `armeabi-v7a` only for older 32-bit devices, or `x86_64` for Android emulators.
 </details>
 
 <details>

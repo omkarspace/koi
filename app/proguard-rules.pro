@@ -1,4 +1,4 @@
-# ProGuard / R8 Rules for Stow
+# ProGuard / R8 Rules for Koi
 
 # Kotlinx Serialization Rules
 -keepattributes *Annotation*, InnerClasses, EnclosingMethod
@@ -11,35 +11,35 @@
 -keepclasseswithmembers class * {
     kotlinx.serialization.KSerializer serializer(...);
 }
--keepclassmembers class io.github.omkarspace.stow.data.remote.api.** {
+-keepclassmembers class io.github.omkarspace.koi.data.remote.api.** {
     <fields>;
     <methods>;
 }
--keepclassmembers class io.github.omkarspace.stow.data.remote.dto.** {
+-keepclassmembers class io.github.omkarspace.koi.data.remote.dto.** {
     <fields>;
     <methods>;
 }
--keepclassmembers class io.github.omkarspace.stow.domain.model.** {
+-keepclassmembers class io.github.omkarspace.koi.domain.model.** {
     <fields>;
     <methods>;
 }
--keepclassmembers class io.github.omkarspace.stow.util.LibraryBackupEntry {
+-keepclassmembers class io.github.omkarspace.koi.util.LibraryBackupEntry {
     <fields>;
     <methods>;
 }
--keepclassmembers class io.github.omkarspace.stow.util.SettingsBackupPayload {
+-keepclassmembers class io.github.omkarspace.koi.util.SettingsBackupPayload {
     <fields>;
     <methods>;
 }
--keepclassmembers class io.github.omkarspace.stow.util.StowFullBackup {
+-keepclassmembers class io.github.omkarspace.koi.util.StowFullBackup {
     <fields>;
     <methods>;
 }
--keepclassmembers class io.github.omkarspace.stow.util.TranscriptCue {
+-keepclassmembers class io.github.omkarspace.koi.util.TranscriptCue {
     <fields>;
     <methods>;
 }
--keepclassmembers class io.github.omkarspace.stow.data.engine.Stow* {
+-keepclassmembers class io.github.omkarspace.koi.data.engine.Stow* {
     <fields>;
     <methods>;
 }
@@ -47,10 +47,10 @@
 # Room SQLite Rules
 -keep class * extends androidx.room.RoomDatabase
 -dontwarn androidx.room.paging.**
--keep class io.github.omkarspace.stow.data.local.StowDatabase_Impl {
+-keep class io.github.omkarspace.koi.data.local.StowDatabase_Impl {
     <init>(...);
 }
--keepclassmembers class io.github.omkarspace.stow.data.local.** {
+-keepclassmembers class io.github.omkarspace.koi.data.local.** {
     <fields>;
     <methods>;
 }

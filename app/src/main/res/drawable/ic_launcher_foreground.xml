@@ -4,26 +4,43 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Sleek Matte Charcoal Shallow U-Tray (matching og-card ceramic badge) -->
-    <path
-        android:strokeColor="#FF2B2420"
-        android:strokeWidth="4.4"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M34,67 L34,70.5 C34,73.54 36.46,76 39.5,76 L68.5,76 C71.54,76 74,73.54 74,70.5 L74,67" />
+    <!-- Koi Obsidian Pond — Faceted Origami Vermilion Koi (Centered inside 72dp safe zone) -->
 
-    <!-- Bold Solid Signal Vermilion Downward Arrow -->
-    <path
-        android:fillColor="#FFFF4D1C"
-        android:pathData="M49.5,31 L58.5,31 C59.6,31 60.5,31.9 60.5,33 L60.5,48.5 L67.2,48.5 C69.1,48.5 70.1,50.8 68.7,52.2 L55.6,65.2 C54.7,66.1 53.3,66.1 52.4,65.2 L39.3,52.2 C37.9,50.8 38.9,48.5 40.8,48.5 L47.5,48.5 L47.5,33 C47.5,31.9 48.4,31 49.5,31 Z" />
+    <!-- Top Dorsal Fin -->
+    <path android:fillColor="#FFFF734D" android:pathData="M44,30 L57,30 L50,35 Z" />
+    <path android:fillColor="#FFD9361C" android:pathData="M44,30 L50,35 L46,37 Z" />
 
-    <!-- Subtle Soft Glow Halo around Hardware Status LED -->
-    <path
-        android:fillColor="#33FF4D1C"
-        android:pathData="M75,24.8 A6.2,6.2 0 1,1 74.99,24.8 Z" />
+    <!-- Lower Right Pectoral Fin -->
+    <path android:fillColor="#FFE64022" android:pathData="M57,49 L65,45 L58,59 Z" />
+    <path android:fillColor="#FFB52412" android:pathData="M57,49 L58,59 L54,54 Z" />
 
-    <!-- Signal Vermilion Status LED Dot (top-right inside safe zone) -->
-    <path
-        android:fillColor="#FFFF4D1C"
-        android:pathData="M75,27.4 A3.6,3.6 0 1,1 74.99,27.4 Z" />
+    <!-- Head & Snout Facets -->
+    <path android:fillColor="#FFFF855E" android:pathData="M69,30 L80,35 L67,38 Z" />
+    <path android:fillColor="#FFFF5D38" android:pathData="M80,35 L74,43 L67,38 Z" />
+    <path android:fillColor="#FFE03B1F" android:pathData="M67,38 L74,43 L62,48 Z" />
+    <path android:fillColor="#FFFFA17D" android:pathData="M57,30 L69,30 L67,38 Z" />
+    <path android:fillColor="#FFFF7852" android:pathData="M57,30 L67,38 L56,42 Z" />
+
+    <!-- Upper Back & Shoulder Facets -->
+    <path android:fillColor="#FFFF926B" android:pathData="M57,30 L56,42 L46,37 Z" />
+    <path android:fillColor="#FFFF6640" android:pathData="M56,42 L67,38 L62,48 Z" />
+    <path android:fillColor="#FFE84223" android:pathData="M56,42 L62,48 L51,51 Z" />
+
+    <!-- Mid-Body Arch Facets -->
+    <path android:fillColor="#FFFF7C56" android:pathData="M46,37 L56,42 L48,48 Z" />
+    <path android:fillColor="#FFFF9A75" android:pathData="M46,37 L48,48 L39,46 Z" />
+    <path android:fillColor="#FFF24B29" android:pathData="M48,48 L56,42 L51,51 Z" />
+    <path android:fillColor="#FFFF6842" android:pathData="M39,46 L48,48 L44,56 Z" />
+    <path android:fillColor="#FFCF3118" android:pathData="M48,48 L51,51 L44,56 Z" />
+
+    <!-- Lower Body / Hip Facets -->
+    <path android:fillColor="#FFF04927" android:pathData="M39,46 L44,56 L35,56 Z" />
+    <path android:fillColor="#FFD9361C" android:pathData="M35,56 L44,56 L41,65 Z" />
+    <path android:fillColor="#FFB82512" android:pathData="M35,56 L41,65 L36,66 Z" />
+
+    <!-- Forked Origami Tail Fin -->
+    <path android:fillColor="#FFFF6640" android:pathData="M36,66 L41,65 L44,75 Z" />
+    <path android:fillColor="#FFFF845C" android:pathData="M41,65 L51,73 L44,75 Z" />
+    <path android:fillColor="#FFE63F22" android:pathData="M36,66 L44,75 L40,83 Z" />
+    <path android:fillColor="#FFB82512" android:pathData="M36,66 L40,83 L37,75 Z" />
 </vector>

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <defs>
+    <radialGradient id="pondBg" cx="50%" cy="46%" r="60%">
+      <stop offset="0%" stop-color="#221917"/>
+      <stop offset="58%" stop-color="#141211"/>
+      <stop offset="100%" stop-color="#0C0B0A"/>
+    </radialGradient>
+    <radialGradient id="koiGlow" cx="54%" cy="50%" r="38%">
+      <stop offset="0%" stop-color="#FF5226" stop-opacity="0.34"/>
+      <stop offset="65%" stop-color="#FF451A" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#FF451A" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="2" y="2" width="104" height="104" rx="28" fill="url(#pondBg)"/>
+  <circle cx="55" cy="54" r="42" fill="url(#koiGlow)"/>
+  <polygon points="44,30 57,30 50,35" fill="#FF734D"/>
+  <polygon points="44,30 50,35 46,37" fill="#D9361C"/>
+  <polygon points="57,49 65,45 58,59" fill="#E64022"/>
+  <polygon points="57,49 58,59 54,54" fill="#B52412"/>
+  <polygon points="69,30 80,35 67,38" fill="#FF855E"/>
+  <polygon points="80,35 74,43 67,38" fill="#FF5D38"/>
+  <polygon points="67,38 74,43 62,48" fill="#E03B1F"/>
+  <polygon points="57,30 69,30 67,38" fill="#FFA17D"/>
+  <polygon points="57,30 67,38 56,42" fill="#FF7852"/>
+  <polygon points="57,30 56,42 46,37" fill="#FF926B"/>
+  <polygon points="56,42 67,38 62,48" fill="#FF6640"/>
+  <polygon points="56,42 62,48 51,51" fill="#E84223"/>
+  <polygon points="46,37 56,42 48,48" fill="#FF7C56"/>
+  <polygon points="46,37 48,48 39,46" fill="#FF9A75"/>
+  <polygon points="48,48 56,42 51,51" fill="#F24B29"/>
+  <polygon points="39,46 48,48 44,56" fill="#FF6842"/>
+  <polygon points="48,48 51,51 44,56" fill="#CF3118"/>
+  <polygon points="39,46 44,56 35,56" fill="#F04927"/>
+  <polygon points="35,56 44,56 41,65" fill="#D9361C"/>
+  <polygon points="35,56 41,65 36,66" fill="#B82512"/>
+  <polygon points="36,66 41,65 44,75" fill="#FF6640"/>
+  <polygon points="41,65 51,73 44,75" fill="#FF845C"/>
+  <polygon points="36,66 44,75 40,83" fill="#E63F22"/>
+  <polygon points="36,66 40,83 37,75" fill="#B82512"/>
+</svg>

@@ -1,5 +1,5 @@
-v4.0.0 — Offline Video Brain, FFmpeg Share-Ready, Galleries & LAN QR
-• Offline Video Brain: spoken-word subtitle search with exact timestamp jump + Offline Vertical Swipe Feed
-• 1-Tap FFmpeg Share-Ready: Fit for Discord (<10 MB), WhatsApp (<16 MB), Clip → GIF & Strip Metadata
-• Multi-slide galleries for Bluesky, Imgur & original-res Pinterest alongside IG Carousels & Reddit
-• Podcast Mini-Player (resume position, ±15s, sleep timer) & Wi-Fi QR Send to PC
+v4.0.0 — Meet Koi: Obsidian Pond Redesign + Offline Video Brain
+• Rebranded to Koi (io.github.omkarspace.koi) with Obsidian Pond icon, Living Zen Pond & Yin-Yang Orbit loader
+• Tactile Rotary Catch Deck with FFmpeg Share-Ready presets (Discord <10MB, WhatsApp <16MB, GIF, Strip EXIF)
+• MUBI 3:4 Poster Vault, Spoken Moment transcript search + timestamp jump, & Zero-Chrome Still Cinema
+• Multi-slide galleries for Bluesky, Imgur & Pinterest + Spinning-Disc Podcast Puck + Wi-Fi QR Pass

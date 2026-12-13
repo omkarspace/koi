@@ -7,11 +7,11 @@ plugins {
 }
 
 android {
-    namespace = "io.github.omkarspace.stow"
+    namespace = "io.github.omkarspace.koi"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "io.github.omkarspace.stow"
+        applicationId = "io.github.omkarspace.koi"
         minSdk = 29
         targetSdk = 35
         versionCode = 11
@@ -75,7 +75,7 @@ android {
         }
     }
 
-    // Obtainium-friendly & IzzyOnDroid-friendly per-ABI APK filenames (e.g. stow-v3.2.0-arm64-v8a.apk)
+    // Obtainium-friendly & IzzyOnDroid-friendly per-ABI APK filenames (e.g. koi-v4.0.0-arm64-v8a.apk)
     applicationVariants.all {
         val verName = versionName
         outputs.all {
@@ -83,7 +83,7 @@ android {
             val abi = apkOutput?.filters?.firstOrNull { it.filterType == "ABI" }?.identifier
             if (apkOutput != null && !abi.isNullOrBlank()) {
                 val suffix = if (buildType.name == "release") "" else "-${buildType.name}"
-                apkOutput.outputFileName = "stow-v$verName-$abi$suffix.apk"
+                apkOutput.outputFileName = "koi-v$verName-$abi$suffix.apk"
             }
         }
     }

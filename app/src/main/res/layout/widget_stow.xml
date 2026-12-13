@@ -32,8 +32,8 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Tap to Paste &amp; Save"
-            android:textColor="#FFA1A1AA"
+            android:text="Drop a stream · Tap to catch"
+            android:textColor="#FFA59D96"
             android:textSize="12sp" />
     </LinearLayout>
 </LinearLayout>

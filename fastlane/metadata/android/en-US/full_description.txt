@@ -1,11 +1,11 @@
-Stow is a free, open-source, 100% on-device universal media downloader for Android powered by local yt-dlp, FFmpeg, and Aria2c — with zero ads, zero logins, zero trackers, and zero cloud servers.
+Koi is a free, MIT open-source, 100% on-device Android media archiver and offline video brain powered by local yt-dlp, FFmpeg, and Aria2c — with zero ads, zero logins, zero trackers, and zero cloud servers.
 
 Key Features:
-- 1,000+ Supported Sites: Save videos, Reels, Shorts, playlists, photos, and audio from YouTube, Instagram, TikTok, X (Twitter), Reddit, Threads, Pinterest, SoundCloud, Vimeo, Twitch, and more.
-- Format & Quality Picker: Pick exact resolutions (4K, 2K, 1080p, 720p, 480p, 360p MP4) or extract audio as M4A, OPUS, MP3 (320 kbps), or FLAC (Lossless) with embedded cover art, metadata, chapters, and SponsorBlock.
-- Playlist Picker & Trim/Cut: Batch-select playlist items right from Stow or the Share Sheet, and trim clips by start/end timestamp before downloading.
-- Reliable Background Queue: Runs in a Foreground Service with a persistent Room queue, configurable concurrency (1–4), per-task notifications with Cancel/Open/Share, Wi-Fi-only auto-resume, and 1-tap Retry All.
-- Privacy First: Zero analytics, zero Play Services, Incognito mode (no history), optional local cookies.txt (on-device only), Biometric Vault with FLAG_SECURE and auto re-lock, and an in-app Network Audit.
-- Power Controls: 1-tap yt-dlp updates (Stable / Nightly / Master), custom SAF/SD card output folder, download speed limit, custom yt-dlp flags, AMOLED Pitch Black & Material You themes, and JSON backup export/import.
+- Living Zen Pond & Rotary Catch Deck: Drop any link into Koi's interactive pond, dial in exact video (4K/1080p/720p MP4/MKV) or lossless audio (FLAC/OPUS/MP3/M4A) formats with haptic detents, and trim clips on-device.
+- 1,000+ Supported Sites & Native Galleries: Save Reels, Shorts, YouTube 4K, full playlists, and multi-slide photo/video galleries from Instagram, Reddit, Bluesky, Imgur, Pinterest, TikTok, X, Threads, and SoundCloud.
+- Offline Video Brain & Still Cinema: Auto-indexes subtitles locally so you can search spoken words and jump straight to the exact timestamp, plus watch saved videos offline in a zero-chrome finite swipe feed.
+- 1-Tap FFmpeg Share-Ready: Transcode clips directly on-device for Discord (<10 MB), WhatsApp (<16 MB), animated GIF, or strip EXIF metadata.
+- Podcast Audio Puck & Wi-Fi QR Pass: Persistent spinning-disc audio player with resume position, ±15s seek, sleep timer, plus a 100% local Wi-Fi QR coaster to send saved files to any PC browser without cables or cloud relays.
+- Privacy First: Zero analytics, zero Play Services, Incognito mode, optional local cookies.txt, Biometric Pond Lock (FLAG_SECURE), Obsidian Pond Dark & Washi Ceramic Light themes, and Material You Dynamic Color.
 
-Stow is an independent open-source utility unaffiliated with YouTube, Meta, X, Reddit, Pinterest, or TikTok. Please respect creator rights and fair-use guidelines.
+Koi is an independent open-source utility unaffiliated with YouTube, Meta, X, Reddit, Pinterest, or TikTok. Please respect creator rights and fair-use guidelines.
