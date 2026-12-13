@@ -795,7 +795,7 @@ class YtDlpEngine(
             val finalExt: String
             val finalMediaType: MediaType
             if (sharePreset != null && !format.isAudio && !format.isSubtitleOnly && !format.isThumbnailOnly) {
-                onProgress(95, "", "Fitting for ${sharePreset.badge}...")
+                onProgress(95, "", 0L, "Fitting for ${sharePreset.badge}...")
                 val processed = StowMediaProcessor(context).processLocalMedia(
                     sourceUri = android.net.Uri.fromFile(outputFile).toString(),
                     baseTitle = mediaInfo.title,
