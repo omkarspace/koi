@@ -52,7 +52,12 @@ class MediaRepositoryImpl(
             parsedUrl
         }
         val preferDataSaver = userPrefsRepository.qualityPreference.first() == "DATA_SAVER"
-        return extractorChain.extract(resolvedUrl, preferDataSaver = preferDataSaver)
+        val allowThirdPartyFallback = userPrefsRepository.thirdPartyFallbackEnabled.first()
+        return extractorChain.extract(
+            parsedUrl = resolvedUrl,
+            preferDataSaver = preferDataSaver,
+            allowThirdPartyFallback = allowThirdPartyFallback
+        )
     }
 
     private suspend fun resolveRedirect(parsedUrl: ParsedUrl): ParsedUrl = withContext(Dispatchers.IO) {
@@ -134,7 +139,11 @@ class MediaRepositoryImpl(
                                 createdAtMs = System.currentTimeMillis(),
                                 caption = candidate.caption.orEmpty(),
                                 creatorHandle = candidate.creatorHandle.orEmpty(),
-                                platform = candidate.platform.name
+                                platform = candidate.platform.name,
+                                tag = YtDlpEngine.buildSmartAutoTag(
+                                    platform = candidate.platform.displayName,
+                                    creatorHandle = candidate.creatorHandle.orEmpty()
+                                )
                             )
                         )
                     }

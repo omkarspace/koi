@@ -1,0 +1,6 @@
+v3.3.0 — Privacy First, Carousel Picker, Proxy & Full Playlists
+• 3rd-party fallback APIs (tikwm/vxtwitter) are now strictly OFF by default (opt-in)
+• Share Sheet carousel slide cherry-picker with thumbnails & Select All/None
+• Dedicated Proxy URL setting (HTTP / HTTPS / SOCKS5 / Tor Orbot)
+• Removed 50-item playlist cap for full playlist archiving
+• Smart Media Vault auto-tagging by @creator and platform

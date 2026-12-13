@@ -177,7 +177,9 @@ class SettingsViewModel(
     private data class ExtraDownloadPrefs(
         val filenameTemplate: String,
         val sortByPlatformSubfolder: Boolean,
-        val chargingOnly: Boolean
+        val chargingOnly: Boolean,
+        val thirdPartyFallbackEnabled: Boolean,
+        val proxyUrl: String
     )
 
     private val powerPrefsFlow = combine(
@@ -193,9 +195,11 @@ class SettingsViewModel(
     private val extraDownloadPrefsFlow = combine(
         userPrefsRepository.filenameTemplate,
         userPrefsRepository.sortByPlatformSubfolder,
-        userPrefsRepository.chargingOnlyDownloads
-    ) { template, sortSub, charging ->
-        ExtraDownloadPrefs(template, sortSub, charging)
+        userPrefsRepository.chargingOnlyDownloads,
+        userPrefsRepository.thirdPartyFallbackEnabled,
+        userPrefsRepository.proxyUrl
+    ) { template, sortSub, charging, thirdParty, proxy ->
+        ExtraDownloadPrefs(template, sortSub, charging, thirdParty, proxy)
     }
 
     private val allPrefsFlow = combine(
@@ -238,6 +242,8 @@ class SettingsViewModel(
             filenameTemplate = extra.filenameTemplate,
             sortByPlatformSubfolder = extra.sortByPlatformSubfolder,
             chargingOnlyDownloads = extra.chargingOnly,
+            thirdPartyFallbackEnabled = extra.thirdPartyFallbackEnabled,
+            proxyUrl = extra.proxyUrl,
             qualityPreference = dl.quality,
             fileNamingPattern = dl.naming,
             customAlbumName = dl.album,
@@ -387,6 +393,20 @@ class SettingsViewModel(
         viewModelScope.launch { userPrefsRepository.setChargingOnlyDownloads(enabled) }
     }
 
+    fun setThirdPartyFallbackEnabled(enabled: Boolean) {
+        viewModelScope.launch { userPrefsRepository.setThirdPartyFallbackEnabled(enabled) }
+    }
+
+    fun setProxyUrl(url: String): Boolean {
+        val trimmed = url.trim()
+        val sanitized = YtDlpEngine.sanitizeProxyUrl(trimmed)
+        if (trimmed.isNotEmpty() && sanitized.isEmpty()) {
+            return false
+        }
+        viewModelScope.launch { userPrefsRepository.setProxyUrl(sanitized) }
+        return true
+    }
+
     fun saveCookiesFromText(rawText: String): Boolean {
         val ok = ytDlpEngine.saveCookies(rawText)
         _hasCookies.value = ytDlpEngine.hasCookies()
@@ -433,6 +453,8 @@ class SettingsViewModel(
                     useAria2c = s.useAria2c,
                     speedLimitKbps = s.speedLimitKbps,
                     customYtDlpArgs = s.customYtDlpArgs,
+                    thirdPartyFallbackEnabled = s.thirdPartyFallbackEnabled,
+                    proxyUrl = s.proxyUrl,
                     presets = DownloadPreset.decodeList(presetsRaw)
                 )
             )
@@ -474,6 +496,8 @@ class SettingsViewModel(
                 val safeCustomArgs = YtDlpEngine.parseExtraArgs(cfg.customYtDlpArgs)
                     .joinToString(" ") { (f, v) -> if (v != null) "$f $v" else f }
                 userPrefsRepository.setCustomYtDlpArgs(safeCustomArgs)
+                userPrefsRepository.setThirdPartyFallbackEnabled(cfg.thirdPartyFallbackEnabled)
+                userPrefsRepository.setProxyUrl(YtDlpEngine.sanitizeProxyUrl(cfg.proxyUrl))
                 if (cfg.presets.isNotEmpty()) {
                     val safePresets = cfg.presets.map { preset ->
                         val safeExtra = YtDlpEngine.parseExtraArgs(preset.extraArgs)

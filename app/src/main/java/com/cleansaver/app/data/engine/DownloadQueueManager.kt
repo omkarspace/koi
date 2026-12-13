@@ -619,7 +619,11 @@ class DownloadQueueManager(
             durationSec = 0,
             caption = candidate.caption.orEmpty(),
             creatorHandle = candidate.creatorHandle.orEmpty(),
-            platform = candidate.platform.name
+            platform = candidate.platform.name,
+            tag = YtDlpEngine.buildSmartAutoTag(
+                platform = candidate.platform.displayName,
+                creatorHandle = candidate.creatorHandle.orEmpty()
+            )
         )
         val latestStatus = _tasks.value.find { it.id == task.id }?.status
         if (latestStatus == null || latestStatus == QueueTaskStatus.CANCELLED || latestStatus == QueueTaskStatus.PAUSED) {

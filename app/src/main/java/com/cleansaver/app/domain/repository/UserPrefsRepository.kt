@@ -21,7 +21,9 @@ data class DownloadPrefsSnapshot(
     val sponsorBlockCategories: String = "sponsor",
     val filenameTemplate: String = "{title}",
     val sortByPlatformSubfolder: Boolean = false,
-    val chargingOnly: Boolean = false
+    val chargingOnly: Boolean = false,
+    val thirdPartyFallbackEnabled: Boolean = false,
+    val proxyUrl: String = ""
 )
 
 interface UserPrefsRepository {
@@ -53,6 +55,8 @@ interface UserPrefsRepository {
     val filenameTemplate: Flow<String> // e.g. "{title}", "{creator}_{title}", "{date}_{title}", "{platform}_{creator}_{title}"
     val sortByPlatformSubfolder: Flow<Boolean>
     val chargingOnlyDownloads: Flow<Boolean>
+    val thirdPartyFallbackEnabled: Flow<Boolean>
+    val proxyUrl: Flow<String>
     val downloadPresetsJson: Flow<String>
     val lastYtDlpAutoUpdateMs: Flow<Long>
 
@@ -83,6 +87,8 @@ interface UserPrefsRepository {
     suspend fun setFilenameTemplate(template: String)
     suspend fun setSortByPlatformSubfolder(enabled: Boolean)
     suspend fun setChargingOnlyDownloads(enabled: Boolean)
+    suspend fun setThirdPartyFallbackEnabled(enabled: Boolean)
+    suspend fun setProxyUrl(url: String)
     suspend fun setDownloadPresetsJson(json: String)
     suspend fun setLastYtDlpAutoUpdateMs(epochMs: Long)
 }

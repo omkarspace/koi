@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,6 +28,8 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -34,15 +37,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.cleansaver.app.CleanSaverApplication
 import com.cleansaver.app.domain.model.DownloadProgress
 import com.cleansaver.app.domain.model.MediaType
@@ -175,7 +185,7 @@ fun ShareReceiverSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = "STOW®", style = MaterialTheme.typography.headlineMedium, color = StowInkOnDark)
+                Text(text = "STOW", style = MaterialTheme.typography.headlineMedium, color = StowInkOnDark)
                 StowLavenderBadge(text = "QUICK SAVE")
             }
 
@@ -227,52 +237,127 @@ fun ShareReceiverSheet(
                 }
 
                 is ShareSheetUiState.PreviewReady -> {
-                    Text(
-                        text = if (s.candidates.size == 1) "1 item ready" else "${s.candidates.size} items ready",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = StowInkOnDark
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
+                    var selectedIndices by remember(s.candidates) {
+                        mutableStateOf(s.candidates.indices.toSet())
+                    }
+                    val allSelected = selectedIndices.size == s.candidates.size
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (s.candidates.size == 1) {
+                                "1 item ready"
+                            } else {
+                                "${selectedIndices.size}/${s.candidates.size} slides selected"
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                            color = StowInkOnDark
+                        )
+                        if (s.candidates.size > 1) {
+                            TextButton(
+                                onClick = {
+                                    selectedIndices = if (allSelected) emptySet() else s.candidates.indices.toSet()
+                                }
+                            ) {
+                                Text(
+                                    text = if (allSelected) "NONE" else "SELECT ALL",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = StowLavender
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 260.dp)
+                            .heightIn(max = 280.dp)
                             .verticalScroll(rememberScrollState())
                     ) {
                         s.candidates.forEachIndexed { idx, candidate ->
+                            val isSelected = idx in selectedIndices
+                            val toggleSlide = {
+                                selectedIndices = if (isSelected) selectedIndices - idx else selectedIndices + idx
+                            }
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 3.dp),
+                                    .padding(vertical = 3.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable(enabled = s.candidates.size > 1, onClick = toggleSlide),
                                 shape = RoundedCornerShape(12.dp),
                                 color = StowPineElevated
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(12.dp)
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = if (candidate.mediaType == MediaType.VIDEO) Icons.Default.Videocam else Icons.Default.Image,
-                                        contentDescription = null,
-                                        tint = StowLavender,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Text(
-                                        text = "${candidate.platform.displayName} · ${if (candidate.mediaType == MediaType.VIDEO) "Video" else "Photo"} ${if (s.candidates.size > 1) "#${idx + 1}" else ""}".trim(),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = StowInkOnDark
-                                    )
+                                    if (s.candidates.size > 1) {
+                                        Checkbox(
+                                            checked = isSelected,
+                                            onCheckedChange = { toggleSlide() },
+                                            colors = CheckboxDefaults.colors(
+                                                checkedColor = StowLavender,
+                                                checkmarkColor = StowOnVermilion,
+                                                uncheckedColor = StowInkMutedOnDark
+                                            )
+                                        )
+                                    }
+                                    val thumb = candidate.thumbnailUrl ?: candidate.downloadUrl.takeIf { candidate.mediaType == MediaType.IMAGE }
+                                    if (!thumb.isNullOrBlank()) {
+                                        AsyncImage(
+                                            model = thumb,
+                                            contentDescription = null,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .clip(RoundedCornerShape(8.dp))
+                                        )
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                    } else {
+                                        Icon(
+                                            imageVector = if (candidate.mediaType == MediaType.VIDEO) Icons.Default.Videocam else Icons.Default.Image,
+                                            contentDescription = null,
+                                            tint = StowLavender,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                    }
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "${candidate.platform.displayName} · ${if (candidate.mediaType == MediaType.VIDEO) "Video" else "Photo"} ${if (s.candidates.size > 1) "#${idx + 1}" else ""}".trim(),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = StowInkOnDark,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        val sub = candidate.creatorHandle?.takeIf { it.isNotBlank() }?.let { "@$it" }
+                                            ?: candidate.caption?.takeIf { it.isNotBlank() }
+                                        if (!sub.isNullOrBlank()) {
+                                            Text(
+                                                text = sub,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = StowInkMutedOnDark,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
+                    val chosen = s.candidates.filterIndexed { idx, _ -> idx in selectedIndices }
                     Button(
-                        onClick = { viewModel.startDownload(s.candidates) },
+                        onClick = { if (chosen.isNotEmpty()) viewModel.startDownload(chosen) },
+                        enabled = chosen.isNotEmpty(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp),
@@ -281,7 +366,11 @@ fun ShareReceiverSheet(
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
                     ) {
                         Text(
-                            text = if (s.candidates.size == 1) "STOW TO GALLERY" else "STOW ${s.candidates.size} ITEMS",
+                            text = when {
+                                s.candidates.size == 1 -> "STOW TO GALLERY"
+                                chosen.size == s.candidates.size -> "STOW ALL ${chosen.size} SLIDES"
+                                else -> "STOW ${chosen.size} SELECTED"
+                            },
                             style = MaterialTheme.typography.labelLarge
                         )
                     }

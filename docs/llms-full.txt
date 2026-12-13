@@ -1,4 +1,4 @@
-# Stow® — Complete Technical & Product Knowledge Base (llms-full.txt)
+# Stow — Complete Technical & Product Knowledge Base (llms-full.txt)
 
 Last updated: 2026-12-05
 Canonical URL: https://omkarspace.github.io/stow/

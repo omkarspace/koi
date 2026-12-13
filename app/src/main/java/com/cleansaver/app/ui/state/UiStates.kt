@@ -90,6 +90,8 @@ data class SettingsUiState(
     val filenameTemplate: String = "{title}",
     val sortByPlatformSubfolder: Boolean = false,
     val chargingOnlyDownloads: Boolean = false,
+    val thirdPartyFallbackEnabled: Boolean = false,
+    val proxyUrl: String = "",
     val isLoaded: Boolean = false,
     val isRefreshingConfig: Boolean = false,
     val configRefreshMessage: String? = null,

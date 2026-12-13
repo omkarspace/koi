@@ -53,6 +53,8 @@ data class SettingsBackupPayload(
     val useAria2c: Boolean = false,
     val speedLimitKbps: Int = 0,
     val customYtDlpArgs: String = "",
+    val thirdPartyFallbackEnabled: Boolean = false,
+    val proxyUrl: String = "",
     val presets: List<DownloadPreset> = DownloadPreset.DEFAULTS
 )
 

@@ -287,6 +287,10 @@ class YtDlpEngine(
         request.addOption("--retries", "4")
         request.addOption("--fragment-retries", "4")
         request.addOption("--socket-timeout", "12")
+        val safeProxy = sanitizeProxyUrl(prefs.proxyUrl)
+        if (safeProxy.isNotEmpty()) {
+            request.addOption("--proxy", safeProxy)
+        }
         val hasLocalCookies = prefs.cookiesEnabled && hasCookies()
         if (isYouTubeUrl(url)) {
             if (!useFallbackYouTubeClient && !hasLocalCookies) {
@@ -314,7 +318,6 @@ class YtDlpEngine(
                 addOption("--flat-playlist")
                 addOption("--dump-single-json")
                 addOption("--no-warnings")
-                addOption("--playlist-end", "50")
                 applyCommonOptions(this, url, prefs)
             }
             val response = runTrackedExecution {
@@ -806,7 +809,11 @@ class YtDlpEngine(
                 durationSec = mediaInfo.durationSec,
                 caption = mediaInfo.description.orEmpty(),
                 creatorHandle = mediaInfo.creator,
-                platform = mediaInfo.platform.uppercase()
+                platform = mediaInfo.platform.uppercase(),
+                tag = buildSmartAutoTag(
+                    platform = mediaInfo.platform,
+                    creatorHandle = mediaInfo.creator
+                )
             )
             if (!isIncognito) {
                 downloadedMediaDao.upsertPreservingMeta(entity)
@@ -1430,5 +1437,51 @@ class YtDlpEngine(
         }
 
         fun formatFileSize(bytes: Long): String = FormatUtils.formatBytes(bytes)
+
+        private val VALID_PROXY_SCHEME = Regex("""^(https?|socks4a?|socks5h?)://[^\s"'`<>|;&]+$""", RegexOption.IGNORE_CASE)
+        private val TAG_CLEANUP_REGEX = Regex("""[^A-Za-z0-9_.\-]""")
+
+        /**
+         * Validates and normalizes an optional HTTP/HTTPS/SOCKS proxy URL for yt-dlp `--proxy`.
+         * Returns empty string when blank or invalid (blocks shell metacharacters & injection).
+         */
+        fun sanitizeProxyUrl(raw: String): String {
+            val trimmed = raw.trim().take(256)
+            if (trimmed.isEmpty()) return ""
+            if (trimmed.any { it.isISOControl() || it.isWhitespace() }) return ""
+            return if (VALID_PROXY_SCHEME.matches(trimmed)) trimmed else ""
+        }
+
+        /**
+         * Builds an automatic Vault collection tag so saved items self-organize by creator or platform.
+         * Preserves any user-assigned tag via `DownloadedMediaDao.upsertPreservingMeta`.
+         */
+        fun buildSmartAutoTag(platform: String, creatorHandle: String): String {
+            val rawCreator = creatorHandle.trim().removePrefix("@").trim()
+            val cleanedCreator = rawCreator
+                .replace(TAG_CLEANUP_REGEX, "")
+                .take(22)
+            if (cleanedCreator.length >= 2 &&
+                !cleanedCreator.equals("unknown", ignoreCase = true) &&
+                !cleanedCreator.equals("na", ignoreCase = true) &&
+                !cleanedCreator.equals("none", ignoreCase = true)
+            ) {
+                return "@$cleanedCreator"
+            }
+            val cleanedPlatform = platform.trim()
+                .replace("_", " ")
+                .split(" ")
+                .firstOrNull { it.isNotBlank() }
+                ?.replace(TAG_CLEANUP_REGEX, "")
+                ?.lowercase()
+                ?.replaceFirstChar { it.uppercase() }
+                .orEmpty()
+                .take(18)
+            return if (cleanedPlatform.isNotBlank() && !cleanedPlatform.equals("Web", ignoreCase = true)) {
+                cleanedPlatform
+            } else {
+                ""
+            }
+        }
     }
 }

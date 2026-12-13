@@ -47,16 +47,23 @@ class MultiPlatformExtractor(
         """"url"\s*:\s*"(https://[^"]*googlevideo\.com/videoplayback[^"]*mime=video%2Fmp4[^"]*)""""
     )
 
-    suspend fun extract(parsedUrl: ParsedUrl, preferDataSaver: Boolean = false): Result<List<MediaCandidate>> =
+    suspend fun extract(
+        parsedUrl: ParsedUrl,
+        preferDataSaver: Boolean = false,
+        allowThirdPartyFallback: Boolean = false
+    ): Result<List<MediaCandidate>> =
         withContext(Dispatchers.IO) {
-            ExtractionLogger.log("MULTI", "Extracting ${parsedUrl.platform.displayName} (dataSaver=$preferDataSaver)")
+            ExtractionLogger.log(
+                "MULTI",
+                "Extracting ${parsedUrl.platform.displayName} (dataSaver=$preferDataSaver, thirdParty=$allowThirdPartyFallback)"
+            )
             try {
                 when (parsedUrl.platform) {
-                    Platform.X_TWITTER -> extractXTwitter(parsedUrl)
+                    Platform.X_TWITTER -> extractXTwitter(parsedUrl, allowThirdPartyFallback)
                     Platform.REDDIT -> extractReddit(parsedUrl)
                     Platform.THREADS -> extractGenericMetaHtml(parsedUrl)
                     Platform.PINTEREST -> extractGenericMetaHtml(parsedUrl)
-                    Platform.TIKTOK -> extractTikTok(parsedUrl, preferDataSaver)
+                    Platform.TIKTOK -> extractTikTok(parsedUrl, preferDataSaver, allowThirdPartyFallback)
                     Platform.YOUTUBE_SHORTS -> extractYouTubeShorts(parsedUrl, preferDataSaver)
                     Platform.INSTAGRAM -> Result.failure(CustomThrowable(AppError.ParserOutdated))
                 }
@@ -72,7 +79,14 @@ class MultiPlatformExtractor(
             }
         }
 
-    private fun extractXTwitter(parsedUrl: ParsedUrl): Result<List<MediaCandidate>> {
+    private fun extractXTwitter(
+        parsedUrl: ParsedUrl,
+        allowThirdPartyFallback: Boolean
+    ): Result<List<MediaCandidate>> {
+        if (!allowThirdPartyFallback) {
+            ExtractionLogger.log("X_DIRECT", "3rd-party fallback disabled; trying direct page metadata only")
+            return extractGenericMetaHtml(parsedUrl)
+        }
         val apiUrl = parsedUrl.canonicalUrl
             .replace("https://x.com/", "https://api.vxtwitter.com/")
             .replace("https://twitter.com/", "https://api.vxtwitter.com/")
@@ -256,18 +270,26 @@ class MultiPlatformExtractor(
         return emptyList()
     }
 
-    private fun extractTikTok(parsedUrl: ParsedUrl, preferDataSaver: Boolean): Result<List<MediaCandidate>> {
-        val encoded = URLEncoder.encode(parsedUrl.canonicalUrl, "UTF-8")
-        val apiUrl = "https://www.tikwm.com/api/?url=$encoded&hd=1"
-        val request = Request.Builder().url(apiUrl).header("User-Agent", ua).build()
+    private fun extractTikTok(
+        parsedUrl: ParsedUrl,
+        preferDataSaver: Boolean,
+        allowThirdPartyFallback: Boolean
+    ): Result<List<MediaCandidate>> {
+        if (allowThirdPartyFallback) {
+            val encoded = URLEncoder.encode(parsedUrl.canonicalUrl, "UTF-8")
+            val apiUrl = "https://www.tikwm.com/api/?url=$encoded&hd=1"
+            val request = Request.Builder().url(apiUrl).header("User-Agent", ua).build()
 
-        okHttpClient.newCall(request).execute().use { response ->
-            ExtractionLogger.log("TIKTOK", "HTTP ${response.code}")
-            if (response.isSuccessful) {
-                val body = response.body?.string() ?: ""
-                val parsed = parseTikTokJson(body, parsedUrl, preferDataSaver)
-                if (parsed.isSuccess) return parsed
+            okHttpClient.newCall(request).execute().use { response ->
+                ExtractionLogger.log("TIKTOK", "HTTP ${response.code}")
+                if (response.isSuccessful) {
+                    val body = response.body?.string() ?: ""
+                    val parsed = parseTikTokJson(body, parsedUrl, preferDataSaver)
+                    if (parsed.isSuccess) return parsed
+                }
             }
+        } else {
+            ExtractionLogger.log("TIKTOK", "3rd-party fallback disabled; skipping tikwm.com and trying direct metadata")
         }
         return extractGenericMetaHtml(parsedUrl)
     }

@@ -6,12 +6,12 @@ Only the latest release on the `main` branch receives security and engine update
 
 | Version | Supported |
 | ------- | --------- |
-| 3.2.x   | ✅ Yes     |
-| < 3.2   | ❌ No      |
+| 3.3.x   | ✅ Yes     |
+| < 3.3   | ❌ No      |
 
 ## Privacy & Security Guarantees
 
-- **100% Client-Side:** Stow never transmits pasted URLs, device identifiers, or download history to any developer-controlled server.
+- **100% Direct by Default:** Stow connects directly between your device and the target platform (or your own configured HTTP/SOCKS5/Tor proxy). Optional third-party fallback APIs (`tikwm.com`, `api.vxtwitter.com`) are strictly **OFF by default** and disclosed in the in-app Network Audit.
 - **Zero Trackers & Stripped Metadata:** Zero analytics SDKs, zero Google Play Services, and Android's encrypted `dependenciesInfo` signing block is disabled at build time (`includeInApk = false`).
 - **Scoped Storage:** Stow writes exclusively through Android's `MediaStore` API (`Movies/Stow`, `Music/Stow`, `Pictures/Stow`) or user-chosen SAF folders — never `MANAGE_EXTERNAL_STORAGE`.
 - **Automated Supply-Chain Auditing:** Continuously audited via GitHub Actions CI, Dependabot, and OpenSSF Scorecard.
@@ -28,10 +28,10 @@ Every official GitHub Release built via `.github/workflows/release.yml` ships wi
 sha256sum -c checksums.txt
 
 # 2. Verify cryptographic build provenance (requires GitHub CLI)
-gh attestation verify stow-v3.2.1-arm64-v8a.apk --repo omkarspace/stow
+gh attestation verify stow-v3.3.0-arm64-v8a.apk --repo omkarspace/stow
 
 # 3. (Optional) Verify APK signing certificate fingerprint
-apksigner verify --print-certs stow-v3.2.1-arm64-v8a.apk
+apksigner verify --print-certs stow-v3.3.0-arm64-v8a.apk
 ```
 
 Passing `gh attestation verify` cryptographically proves the APK was built directly from this public repository on GitHub-hosted runners without modification.

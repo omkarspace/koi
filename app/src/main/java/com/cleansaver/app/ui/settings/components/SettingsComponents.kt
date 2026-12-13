@@ -172,12 +172,17 @@ fun SettingsNetworkAuditDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Stow includes ZERO analytics, ads, Firebase, or Play Services, and never sends your links or cookies to any third-party proxy.",
+                    text = "Stow includes ZERO analytics, ads, Firebase, or Play Services. By default, every URL connects directly from your device to the target platform with zero third-party proxy servers.",
                     style = MaterialTheme.typography.bodySmall,
                     color = StowInkOnDark
                 )
                 Text(
-                    text = "• Media downloads: Direct from your device to the exact URL you paste or share (optional clipboard prefetch only when Auto-Detect is ON and Incognito is OFF).",
+                    text = "• Media downloads: Direct from your device to the exact URL you paste or share (optional clipboard prefetch only when Auto-Detect is ON and Incognito is OFF). If you configure a custom Proxy URL, yt-dlp routes downloads through your proxy.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = StowInkMutedOnDark
+                )
+                Text(
+                    text = "• Optional 3rd-party fallback (OFF by default): Only when you explicitly enable it in Privacy settings will TikTok photo slideshows or X fallbacks query tikwm.com or api.vxtwitter.com.",
                     style = MaterialTheme.typography.bodySmall,
                     color = StowInkMutedOnDark
                 )

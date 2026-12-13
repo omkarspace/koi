@@ -303,4 +303,77 @@ class PowerFeaturesTest {
         assertEquals("https://www.instagram.com/", com.cleansaver.app.data.local.MediaStoreWriter.refererForUrl("https://scontent.cdninstagram.com/v/t51"))
         assertEquals(null, com.cleansaver.app.data.local.MediaStoreWriter.refererForUrl("https://i.redd.it/abc.jpg"))
     }
+
+    @Test
+    fun `proxy url sanitizer allows valid http and socks proxies and blocks injection`() {
+        assertEquals("socks5://127.0.0.1:9050", YtDlpEngine.sanitizeProxyUrl("  socks5://127.0.0.1:9050  "))
+        assertEquals("socks5h://user:pass@127.0.0.1:9050", YtDlpEngine.sanitizeProxyUrl("socks5h://user:pass@127.0.0.1:9050"))
+        assertEquals("http://proxy.local:8080", YtDlpEngine.sanitizeProxyUrl("http://proxy.local:8080"))
+        assertEquals("https://proxy.example.com:8443", YtDlpEngine.sanitizeProxyUrl("https://proxy.example.com:8443"))
+
+        assertEquals("", YtDlpEngine.sanitizeProxyUrl(""))
+        assertEquals("", YtDlpEngine.sanitizeProxyUrl("ftp://bad.host:21"))
+        assertEquals("", YtDlpEngine.sanitizeProxyUrl("http://bad.host:8080 --exec rm"))
+        assertEquals("", YtDlpEngine.sanitizeProxyUrl("socks5://127.0.0.1:9050;id"))
+        assertEquals("", YtDlpEngine.sanitizeProxyUrl("http://127.0.0.1:8080\n--exec"))
+    }
+
+    @Test
+    fun `smart vault auto-tagger formats creator handles and platform fallbacks cleanly`() {
+        assertEquals("@mkbhd", YtDlpEngine.buildSmartAutoTag("Youtube", "@mkbhd"))
+        assertEquals("@natgeo", YtDlpEngine.buildSmartAutoTag("Instagram", "natgeo"))
+        assertEquals("Instagram", YtDlpEngine.buildSmartAutoTag("INSTAGRAM", "Unknown"))
+        assertEquals("Reddit", YtDlpEngine.buildSmartAutoTag("REDDIT", ""))
+        assertEquals("", YtDlpEngine.buildSmartAutoTag("WEB", "NA"))
+    }
+
+    @Test
+    fun `multi-platform extractor never contacts third-party apis when fallback is disabled`() {
+        val requestedHosts = mutableListOf<String>()
+        val client = okhttp3.OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                val req = chain.request()
+                requestedHosts.add(req.url.host)
+                okhttp3.Response.Builder()
+                    .request(req)
+                    .protocol(okhttp3.Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body(
+                        okhttp3.ResponseBody.create(
+                            null,
+                            """<meta property="og:image" content="https://cdn.example.com/photo.jpg">"""
+                        )
+                    )
+                    .build()
+            }
+            .build()
+        val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true; isLenient = true }
+        val extractor = com.cleansaver.app.data.extractor.MultiPlatformExtractor(client, json)
+
+        val xParsed = com.cleansaver.app.domain.model.ParsedUrl(
+            rawUrl = "https://x.com/user/status/1234567890",
+            canonicalUrl = "https://x.com/user/status/1234567890",
+            shortcode = "1234567890",
+            kind = com.cleansaver.app.domain.model.UrlKind.POST,
+            platform = com.cleansaver.app.domain.model.Platform.X_TWITTER
+        )
+        val ttParsed = com.cleansaver.app.domain.model.ParsedUrl(
+            rawUrl = "https://www.tiktok.com/@user/video/7123456789",
+            canonicalUrl = "https://www.tiktok.com/@user/video/7123456789",
+            shortcode = "7123456789",
+            kind = com.cleansaver.app.domain.model.UrlKind.REEL,
+            platform = com.cleansaver.app.domain.model.Platform.TIKTOK
+        )
+
+        kotlinx.coroutines.runBlocking {
+            extractor.extract(xParsed, allowThirdPartyFallback = false)
+            extractor.extract(ttParsed, allowThirdPartyFallback = false)
+        }
+
+        assertFalse("vxtwitter should never be queried when opt-in is OFF", requestedHosts.any { it.contains("vxtwitter") })
+        assertFalse("tikwm should never be queried when opt-in is OFF", requestedHosts.any { it.contains("tikwm") })
+        assertTrue(requestedHosts.contains("x.com"))
+        assertTrue(requestedHosts.contains("www.tiktok.com"))
+    }
 }

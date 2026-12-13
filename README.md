@@ -2,11 +2,11 @@
 
 <img src="docs/assets/stow-logo.svg" alt="Stow — Open-Source Android Video & Audio Downloader Logo" width="112" height="112" />
 
-# Stow®
+# Stow
 
-### Free, Open-Source, 100% On-Device Universal Media Downloader for Android
+### Open-Source Android Downloader Built for Social Carousels, Highlights, Galleries & 4K Video
 
-**Save videos, Reels, Shorts, photos, and MP3/M4A audio from 1,000+ platforms — powered by on-device `yt-dlp` + `FFmpeg`, with zero ads, zero logins, zero tracking, and zero cloud servers.**
+**Save entire Instagram Carousels & Story Highlights, Reddit Galleries, and 4K YouTube videos or MP3/FLAC audio 100% on-device — into a private, biometrically locked Media Vault with a docked audio mini-player.**
 
 [![Website](https://img.shields.io/badge/Website-omkarspace.github.io%2Fstow-FF4D1C?style=for-the-badge&labelColor=111214)](https://omkarspace.github.io/stow/)
 [![Latest Release](https://img.shields.io/github/v/release/omkarspace/stow?style=for-the-badge&color=FF4D1C&labelColor=111214)](https://github.com/omkarspace/stow/releases/latest)
@@ -29,8 +29,8 @@
 
 ---
 
-> **TL;DR — What is Stow?**
-> **Stow** is a free, open-source Android video and audio downloader built with **Kotlin** and **Jetpack Compose**. Unlike ad-heavy downloader apps or web-based downloaders that route your links through remote servers, Stow runs **`yt-dlp`**, **`FFmpeg`**, and **`Aria2c`** **100% locally on your Android device**. It supports **1,000+ websites** (YouTube, Instagram, TikTok, X/Twitter, Reddit, Threads, Pinterest, Vimeo, SoundCloud, Twitch, and more), lets you pick exact video resolutions (`1080p`, `720p`, `480p`) or audio formats (`M4A`, `MP3 320 kbps`), embeds subtitles & album cover art, and organizes everything inside an optional biometrically locked **Library**.
+> **TL;DR — Why Stow?**
+> **Stow** is a free, MIT open-source Android downloader built with **Kotlin** and **Jetpack Compose** that bridges the gap between minimalist **Seal** (last stable release Oct 2024) and power-user **YTDLnis**. While `yt-dlp` alone struggles with social photo carousels and dumps files straight into `Downloads/`, Stow combines on-device **`yt-dlp` Nightly + QuickJS + `FFmpeg` + `Aria2c`** (1,000+ sites, full playlists, Proxy/Tor support) with **native multi-slide extractors** (Instagram Carousels & Story Highlights, Reddit Galleries + muxed DASH video), **Share Sheet slide cherry-picking**, collapsible **Activity Stacks**, and a **Biometric Media Vault** with smart `@creator` auto-tagging and a **Docked Audio Mini-Player**.
 
 ---
 
@@ -38,7 +38,7 @@
 
 <div align="center">
   <a href="https://omkarspace.github.io/stow/">
-    <img src="docs/assets/og-card.jpg" alt="Stow® — Tactile Hardware Open-Source Android Video & Audio Downloader" width="100%" />
+    <img src="docs/assets/og-card.jpg" alt="Stow — Tactile Hardware Open-Source Android Video & Audio Downloader" width="100%" />
   </a>
 </div>
 
@@ -62,19 +62,21 @@
 
 ---
 
-## Why Stow?
+## Honest Comparison: Stow vs. Seal vs. YTDLnis
 
-| Capability | **Stow** | Typical Play Store Downloaders | Cloud / Web Downloaders |
+Every great FOSS Android downloader shines at something different. Here is an honest look at where Stow wins — and where established neighbors like **YTDLnis** still lead:
+
+| Capability | **Stow** | **Seal** *(v1.13.1, Oct 2024)* | **YTDLnis** |
 | :--- | :---: | :---: | :---: |
-| **100% On-Device (`yt-dlp` + `FFmpeg`)** | ✅ | ❌ | ❌ |
-| **1,000+ Supported Websites** | ✅ | ❌ (1–3 sites) | ⚠️ Varies |
-| **Zero Ads, Zero Popups, Zero Paywalls** | ✅ | ❌ | ❌ |
-| **No Account / Login Required** | ✅ | ⚠️ Often | ✅ |
-| **Resolution Picker + MP3/M4A Audio** | ✅ | ⚠️ Paid | ⚠️ Limited |
-| **Subtitles & Cover Art Embedding** | ✅ | ❌ | ❌ |
-| **1-Tap In-App `yt-dlp` Updates** | ✅ | ❌ | N/A |
-| **Biometric Private Library Vault** | ✅ | ❌ | ❌ |
-| **Open Source & Reproducible Checksums** | ✅ | ❌ | ❌ |
+| **100% On-Device (`yt-dlp` + `FFmpeg` + QuickJS)** | ✅ Active 2026 | ⚠️ Stale stable | ✅ Active 2026 |
+| **Instagram Carousels & Story Highlights** | ✅ Native + Slide Picker | ⚠️ Limited | ⚠️ Limited |
+| **Reddit Multi-Image Galleries + DASH Audio** | ✅ Native + `/s/` links | ⚠️ Video only | ⚠️ Video only |
+| **Collapsible Multi-Slide Activity Stacks** | ✅ | ❌ | ❌ |
+| **Biometric Media Vault (`FLAG_SECURE`) + Mini-Player** | ✅ Smart `@creator` tags | ❌ History list | ❌ History list |
+| **Full Playlists, Proxy / Tor (`--proxy`), Clip Trim** | ✅ | ✅ | ✅ |
+| **Observe Sources (Auto-Watch Channels), Synced Lyrics, Terminal** | ❌ | ❌ | ✅ Best-in-class |
+
+> *Full 5-way comparison (including NewPipe & Cobalt): [omkarspace.github.io/stow/compare/](https://omkarspace.github.io/stow/compare/)*
 
 ---
 
@@ -90,19 +92,19 @@
 - Switch between **VIDEO** (`1080p`, `720p`, `480p` MP4 with estimated file sizes) and **AUDIO** (`M4A Original` or `MP3 320 kbps`).
 - Toggle **Embed Subtitles** and **Embed Cover Art / Metadata** before hitting **Download Now**.
 
-### Dedicated Concurrent Download Queue
-- Up to **2 concurrent downloads** with live segmented progress bars, real-time download speed (`MB/s`), and ETA.
-- **Cancel**, **1-tap Retry** on failures, **Clear Done**, and instant **Open** or **Share** once saved.
-- Paste **multiple URLs** (one per line) to batch-queue downloads automatically.
+### Dedicated Concurrent Download Queue & Activity Stacks
+- Configurable **1–4 concurrent downloads** with live segmented progress bars, real-time download speed (`MB/s`), Pause/Resume (`.part` files), and collapsible **Activity Stacks** for multi-slide carousels.
+- **Cancel**, **1-tap Retry**, **Wi-Fi Only** & **Charging Only** guards, **Proxy / Orbot Tor (`--proxy`)**, and instant **Open** or **Share** once saved.
+- Paste **multiple URLs** (one per line) or full YouTube playlists (no 50-item cap) to batch-queue downloads automatically.
 
-### Full-Bleed Media Library & Biometric Vault
-- Clean **2-column `4:5` full-bleed grid** displaying duration badges, real titles, `@creator`, and file size.
-- Filter by **All**, **Video**, **Audio**, **Photo**, **Favorites**, or custom `#collection` tags.
+### Full-Bleed Media Vault, Smart Auto-Tagging & Docked Mini-Player
+- Clean **2-column `4:5` full-bleed masonry grid** displaying duration badges, real titles, `@creator`, and file size, plus a persistent **Docked Audio Mini-Player** for offline MP3/M4A/FLAC listening.
+- **Smart Auto-Tagging** automatically organizes saved items by `@creator` and platform (while always preserving custom `#collection` tags), alongside **All**, **Video**, **Audio**, **Photo**, and **Favorites** filters.
 - Search instantly by **title**, **caption**, **`@creator`**, **platform**, or **tag**.
-- Long-press for **multi-select bulk Share or Delete** (with Undo snackbar), plus optional **Fingerprint / Face / PIN Vault Lock**.
+- Long-press for **multi-select bulk Share or Delete** (with Undo snackbar), plus optional **Fingerprint / Face / PIN Vault Lock** (`FLAG_SECURE`).
 
 ### Zero-Friction Android Integrations
-- **Android Share Sheet:** Share any link from YouTube, Instagram, TikTok, X, or Reddit directly to **Stow** to open the Format Picker overlay (or enable **Instant 1-Tap Share Save** in Settings).
+- **Android Share Sheet + Slide Cherry-Picker:** Share any link from YouTube, Instagram, TikTok, X, or Reddit directly to **Stow** to open the Quality Deck or pick exact carousel slides with thumbnails (or enable **Instant 1-Tap Share Save** in Settings).
 - **Clipboard Auto-Detect & Quick Settings Tile:** Detect copied links on focus or use the Android Quick Settings tile (*"Paste & Save"*).
 - **Power-User Controls:** Custom Gallery album subfolder (`Movies/Stow`, `Music/Stow`), custom file naming (`Stow_Title` / `Creator_Title`), **Wi-Fi Only** guard, JSON library metadata backup, and an in-app **Extraction Log**.
 
@@ -122,9 +124,9 @@ Stow supports **1,000+ websites** via `yt-dlp` plus native photo/carousel fallba
 
 1. Go to the [**Latest GitHub Release**](https://github.com/omkarspace/stow/releases/latest).
 2. Download the APK matching your phone's architecture:
-   - **`stow-v3.2.1-arm64-v8a.apk`** — Recommended for almost all modern Android phones (2018+).
-   - **`stow-v3.2.1-armeabi-v7a.apk`** — Older 32-bit Android devices.
-   - **`stow-v3.2.1-x86_64.apk`** — Android emulators / Chromebooks.
+   - **`stow-v3.3.0-arm64-v8a.apk`** — Recommended for almost all modern Android phones (2018+).
+   - **`stow-v3.3.0-armeabi-v7a.apk`** — Older 32-bit Android devices.
+   - **`stow-v3.3.0-x86_64.apk`** — Android emulators / Chromebooks.
 3. Open the downloaded `.apk` and allow *"Install from this source"* if prompted.
 4. *(Optional)* Verify APK authenticity before installing:
    ```bash
@@ -132,7 +134,7 @@ Stow supports **1,000+ websites** via `yt-dlp` plus native photo/carousel fallba
    sha256sum -c checksums.txt
 
    # Verify cryptographic GitHub Build Provenance (Sigstore)
-   gh attestation verify stow-v3.2.1-arm64-v8a.apk --repo omkarspace/stow
+   gh attestation verify stow-v3.3.0-arm64-v8a.apk --repo omkarspace/stow
    ```
 
 ### Auto-Updates via Obtainium
@@ -193,7 +195,7 @@ Generated APKs will be located in `app/build/outputs/apk/debug/`.
 
 ## Privacy, Security & Permissions
 
-- **100% Client-Side:** Every link is resolved and downloaded directly between your device and the public media host (using your own residential IP — never routed through cloud servers).
+- **100% Direct by Default (Opt-In Fallbacks Only):** Every link connects directly between your device and the target media host (or your own configured HTTP/SOCKS5/Tor proxy). Optional third-party fallback APIs (`tikwm.com` for TikTok photo slideshows, `api.vxtwitter.com` for X fallback) are **strictly OFF by default** and disclosed in the in-app **Network Audit**.
 - **Zero Telemetry & Zero Trackers:** No Firebase Analytics, no Crashlytics, no ad SDKs, no Google Play Services, and Google's encrypted `dependenciesInfo` APK metadata blob is stripped at build time.
 - **Zero Logins Required:** Works immediately on install. Optional local `cookies.txt` import stays 100% on-device with 1-tap deletion.
 - **Incognito Mode & Hardened Biometric Vault:** Save directly to Gallery without logging history, and lock the Library behind biometrics with `FLAG_SECURE` screen-capture protection and automatic background re-lock.
@@ -220,7 +222,13 @@ Yes. Stow is 100% free, open-source, and ad-free. You can inspect the entire Kot
 <details>
 <summary><strong>Which APK file should I download from GitHub Releases?</strong></summary>
 
-Download **`stow-v3.2.1-arm64-v8a.apk`** (the `arm64-v8a` build from the latest release) for virtually any Android phone released in the last 7+ years. Use `armeabi-v7a` only for older 32-bit devices, or `x86_64` for Android emulators.
+Download **`stow-v3.3.0-arm64-v8a.apk`** (the `arm64-v8a` build from the latest release) for virtually any Android phone released in the last 7+ years. Use `armeabi-v7a` only for older 32-bit devices, or `x86_64` for Android emulators.
+</details>
+
+<details>
+<summary><strong>Why is Stow's Android package ID <code>com.cleansaver.app</code>?</strong></summary>
+
+`CleanSaver` was Stow's original working name during early development. Android uses `applicationId` as the permanent app identity for updates and ReVanced integration, so keeping `com.cleansaver.app` preserves seamless in-place updates for existing users.
 </details>
 
 <details>

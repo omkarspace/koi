@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#111214" />
   <meta property="og:type" content="article" />
   <meta property="og:url" content="https://omkarspace.github.io/stow/faq/" />
-  <meta property="og:title" content="FAQ & Troubleshooting — Stow® for Android" />
+  <meta property="og:title" content="FAQ & Troubleshooting — Stow for Android" />
   <meta property="og:description" content="How to install Stow, download 4K MKV, save Instagram Highlights with local cookies, configure Obtainium, and hook into YouTube ReVanced." />
   <meta property="og:image" content="https://omkarspace.github.io/stow/assets/og-card.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -79,7 +79,7 @@
     <div class="container nav-inner">
       <a class="brand" href="../">
         <img src="../favicon.svg" alt="Stow logo" width="32" height="32" />
-        <span>STOW®</span>
+        <span>STOW</span>
         <span class="live-led">ON-DEVICE</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
@@ -160,6 +160,12 @@
           </div>
         </details>
         <details class="faq-item">
+          <summary>Why is Stow’s Android package ID <code>com.cleansaver.app</code>?</summary>
+          <div class="faq-body">
+            <code>CleanSaver</code> was Stow’s original working name during early development. Android binds updates and ReVanced external-downloader links permanently to the package ID, so keeping <code>com.cleansaver.app</code> ensures seamless in-place updates for existing users without losing Library data.
+          </div>
+        </details>
+        <details class="faq-item">
           <summary>How do I move my Settings, Presets &amp; Vault metadata to a new phone?</summary>
           <div class="faq-body">
             Open <strong>Settings → Advanced &amp; engine → Backup settings &amp; history (JSON) → EXPORT</strong> to share a clean <code>stow_full_backup.json</code> file. Copy its contents and tap <strong>IMPORT</strong> on your new device.
@@ -172,7 +178,7 @@
   <footer class="site-footer">
     <div class="container">
       <div class="footer-bottom" style="border-top:none;padding-top:0;">
-        <span>STOW® · 100% ON-DEVICE · MIT LICENSE</span>
+        <span>STOW · 100% ON-DEVICE · MIT LICENSE</span>
         <span><a href="../">Home</a> · <a href="../supported-sites/">Supported Sites</a> · <a href="../privacy/">Privacy</a> · <a href="https://github.com/omkarspace/stow" target="_blank" rel="noopener">GitHub</a></span>
       </div>
     </div>

@@ -16,10 +16,15 @@ class MediaExtractorChain(
     suspend fun extract(
         parsedUrl: ParsedUrl,
         isRetry: Boolean = false,
-        preferDataSaver: Boolean = false
+        preferDataSaver: Boolean = false,
+        allowThirdPartyFallback: Boolean = false
     ): Result<List<MediaCandidate>> {
         if (parsedUrl.platform != Platform.INSTAGRAM && multiPlatformExtractor != null) {
-            return multiPlatformExtractor.extract(parsedUrl, preferDataSaver = preferDataSaver)
+            return multiPlatformExtractor.extract(
+                parsedUrl = parsedUrl,
+                preferDataSaver = preferDataSaver,
+                allowThirdPartyFallback = allowThirdPartyFallback
+            )
         }
 
         val config = remoteConfigRepository.getActiveConfig(forceRefresh = false)
@@ -65,7 +70,12 @@ class MediaExtractorChain(
         if (!isRetry && lastError is AppError.ParserOutdated) {
             ExtractionLogger.log("CHAIN", "Refreshing remote config and retrying")
             remoteConfigRepository.getActiveConfig(forceRefresh = true)
-            return extract(parsedUrl, isRetry = true, preferDataSaver = preferDataSaver)
+            return extract(
+                parsedUrl = parsedUrl,
+                isRetry = true,
+                preferDataSaver = preferDataSaver,
+                allowThirdPartyFallback = allowThirdPartyFallback
+            )
         }
 
         return Result.failure(CustomThrowable(lastError))

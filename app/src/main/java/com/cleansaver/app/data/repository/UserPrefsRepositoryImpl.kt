@@ -45,6 +45,8 @@ class UserPrefsRepositoryImpl(
         val KEY_FILENAME_TEMPLATE = stringPreferencesKey("filename_template")
         val KEY_SORT_BY_PLATFORM = booleanPreferencesKey("sort_by_platform_subfolder")
         val KEY_CHARGING_ONLY = booleanPreferencesKey("charging_only_downloads")
+        val KEY_THIRD_PARTY_FALLBACK = booleanPreferencesKey("third_party_fallback_enabled")
+        val KEY_PROXY_URL = stringPreferencesKey("proxy_url")
         val KEY_DOWNLOAD_PRESETS = stringPreferencesKey("download_presets_json")
         val KEY_LAST_YTDLP_AUTO_UPDATE_MS = longPreferencesKey("last_ytdlp_auto_update_ms")
 
@@ -82,6 +84,8 @@ class UserPrefsRepositoryImpl(
     }
     override val sortByPlatformSubfolder: Flow<Boolean> = dataStore.data.map { it[KEY_SORT_BY_PLATFORM] ?: false }
     override val chargingOnlyDownloads: Flow<Boolean> = dataStore.data.map { it[KEY_CHARGING_ONLY] ?: false }
+    override val thirdPartyFallbackEnabled: Flow<Boolean> = dataStore.data.map { it[KEY_THIRD_PARTY_FALLBACK] ?: false }
+    override val proxyUrl: Flow<String> = dataStore.data.map { it[KEY_PROXY_URL] ?: "" }
     override val downloadPresetsJson: Flow<String> = dataStore.data.map { it[KEY_DOWNLOAD_PRESETS] ?: "" }
     override val lastYtDlpAutoUpdateMs: Flow<Long> = dataStore.data.map { it[KEY_LAST_YTDLP_AUTO_UPDATE_MS] ?: 0L }
 
@@ -106,7 +110,9 @@ class UserPrefsRepositoryImpl(
             sponsorBlockCategories = (prefs[KEY_SPONSORBLOCK_CATEGORIES] ?: "sponsor").ifBlank { "sponsor" },
             filenameTemplate = (prefs[KEY_FILENAME_TEMPLATE] ?: "{title}").ifBlank { "{title}" },
             sortByPlatformSubfolder = prefs[KEY_SORT_BY_PLATFORM] ?: false,
-            chargingOnly = prefs[KEY_CHARGING_ONLY] ?: false
+            chargingOnly = prefs[KEY_CHARGING_ONLY] ?: false,
+            thirdPartyFallbackEnabled = prefs[KEY_THIRD_PARTY_FALLBACK] ?: false,
+            proxyUrl = prefs[KEY_PROXY_URL] ?: ""
         )
     }
 
@@ -230,6 +236,15 @@ class UserPrefsRepositoryImpl(
 
     override suspend fun setChargingOnlyDownloads(enabled: Boolean) {
         dataStore.edit { it[KEY_CHARGING_ONLY] = enabled }
+    }
+
+    override suspend fun setThirdPartyFallbackEnabled(enabled: Boolean) {
+        dataStore.edit { it[KEY_THIRD_PARTY_FALLBACK] = enabled }
+    }
+
+    override suspend fun setProxyUrl(url: String) {
+        val sanitized = com.cleansaver.app.data.engine.YtDlpEngine.sanitizeProxyUrl(url)
+        dataStore.edit { it[KEY_PROXY_URL] = sanitized }
     }
 
     override suspend fun setDownloadPresetsJson(json: String) {

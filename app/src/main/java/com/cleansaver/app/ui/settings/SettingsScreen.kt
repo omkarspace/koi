@@ -106,6 +106,7 @@ fun SettingsScreen(
     var advancedExpanded by remember { mutableStateOf(false) }
     var albumDraft by remember(state.customAlbumName) { mutableStateOf(state.customAlbumName) }
     var customArgsDraft by remember(state.customYtDlpArgs) { mutableStateOf(state.customYtDlpArgs) }
+    var proxyDraft by remember(state.proxyUrl) { mutableStateOf(state.proxyUrl) }
 
     val folderPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
@@ -335,6 +336,43 @@ fun SettingsScreen(
             )
 
             SettingsDivider()
+            Text("Proxy URL (HTTP / SOCKS5 / Orbot Tor)", style = MaterialTheme.typography.bodySmall, color = StowInkMutedOnDark)
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = proxyDraft,
+                    onValueChange = { proxyDraft = it },
+                    placeholder = { Text("e.g. socks5://127.0.0.1:9050", style = MaterialTheme.typography.bodySmall, color = StowInkMutedOnDark) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = fieldColors
+                )
+                Button(
+                    onClick = {
+                        val ok = viewModel.setProxyUrl(proxyDraft)
+                        scope.launch {
+                            snackbarHostState.showSnackbar(
+                                if (!ok) "Invalid proxy URL (use http://, https://, or socks5://)"
+                                else if (proxyDraft.isBlank()) "Proxy cleared"
+                                else "Saved proxy URL"
+                            )
+                        }
+                    },
+                    enabled = proxyDraft.trim() != state.proxyUrl,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = StowLavender, contentColor = StowOnVermilion),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
+                ) {
+                    Text("SAVE", style = MaterialTheme.typography.labelSmall)
+                }
+            }
+
+            SettingsDivider()
             Text("Custom yt-dlp flags (advanced)", style = MaterialTheme.typography.bodySmall, color = StowInkMutedOnDark)
             Spacer(modifier = Modifier.height(8.dp))
             Row(
@@ -509,6 +547,14 @@ fun SettingsScreen(
                     Text("DELETE STORED COOKIES", style = MaterialTheme.typography.labelSmall, color = ErrorRedDark)
                 }
             }
+
+            SettingsDivider()
+            SettingsToggleRow(
+                title = "Allow 3rd-party fallback APIs",
+                subtitle = "OFF by default (100% direct). Enable only if you want TikTok photo slideshows (tikwm.com) or X fallback (vxtwitter.com) when direct extraction fails",
+                checked = state.thirdPartyFallbackEnabled,
+                onCheckedChange = viewModel::setThirdPartyFallbackEnabled
+            )
 
             SettingsDivider()
             Row(
@@ -772,7 +818,7 @@ fun SettingsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "STOW® · 100% ON-DEVICE · MIT",
+                text = "STOW · 100% ON-DEVICE · MIT",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f)
             )

@@ -1,4 +1,4 @@
-# Stow® — Free Open-Source On-Device Android Media Downloader
+# Stow — Free Open-Source On-Device Android Media Downloader
 
 > Stow is a free, MIT open-source Android app (Android 10–15, API 29–35) for downloading videos, audio, photos, carousels, galleries, and playlists from 1,000+ websites 100% locally on-device using embedded `yt-dlp` (Nightly), QuickJS, FFmpeg, and Aria2c — with zero ads, zero trackers, zero cloud proxy servers, and zero login required.
 

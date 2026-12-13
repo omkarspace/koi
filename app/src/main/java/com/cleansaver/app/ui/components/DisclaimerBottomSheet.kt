@@ -87,7 +87,7 @@ fun DisclaimerBottomSheet(
                         }
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "STOW®",
+                            text = "STOW",
                             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = StowInkOnDark
                         )

@@ -14,8 +14,8 @@ android {
         applicationId = "com.cleansaver.app"
         minSdk = 29
         targetSdk = 35
-        versionCode = 8
-        versionName = "3.2.1"
+        versionCode = 9
+        versionName = "3.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

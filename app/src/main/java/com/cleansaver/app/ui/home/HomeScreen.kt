@@ -208,7 +208,7 @@ fun HomeScreen(
         ) {
             // 1. Minimal Hardware Top Bar with Nightly LED & Settings Gear
             StowCanvasHeader(
-                title = "STOW®",
+                title = "STOW",
                 badgeText = "NIGHTLY",
                 showBrandMark = true,
                 showLiveDot = true,
