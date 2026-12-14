@@ -6,6 +6,9 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -80,6 +83,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -137,6 +141,7 @@ fun LibraryScreen(
     viewModel: LibraryViewModel,
     snackbarHostState: SnackbarHostState,
     onRedownloadUrl: (String) -> Unit = {},
+    onBackToPond: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onPlayAudio: ((DownloadedMediaEntity) -> Unit)? = null,
     bottomBarPadding: Dp = 112.dp
@@ -159,6 +164,7 @@ fun LibraryScreen(
     var showBulkDeleteConfirm by remember { mutableStateOf(false) }
     var showSortMenu by remember { mutableStateOf(false) }
     var isRefreshing by remember { mutableStateOf(false) }
+    var activePosterIdx by remember { mutableIntStateOf(0) }
     val appContainer = remember(context) { (context.applicationContext as KoiApplication).container }
 
     val visibleItems = remember(state.items, pendingDeleteIds) {
@@ -187,8 +193,11 @@ fun LibraryScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        StowTactileBackground()
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
         PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = {
@@ -227,94 +236,111 @@ fun LibraryScreen(
                             onDeleteSelected = { showBulkDeleteConfirm = true }
                         )
                     } else {
-                        StowCanvasHeader(
-                            title = "ARCHIVE",
-                            badgeText = if (state.totalCount > 0) {
-                                "${state.totalCount} · ${formatBytes(state.totalSizeBytes)}"
-                            } else {
-                                "0 IN POND"
-                            },
-                            onOpenSettings = onOpenSettings
-                        )
+                        // Quiet Koi Spatial Archive Top Bar ("↓ POND" · "Archive" · "BEAM")
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "↓ POND",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable {
+                                        StowHaptics.tick(rootView)
+                                        onBackToPond()
+                                    }
+                                    .padding(horizontal = 6.dp, vertical = 4.dp)
+                            )
+                            Text(
+                                text = "Archive",
+                                fontFamily = KoiEditorialSerif,
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            val beamTarget = visibleItems.getOrNull(activePosterIdx) ?: visibleItems.firstOrNull()
+                            Text(
+                                text = if (beamTarget != null) "BEAM" else "SETTINGS",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable {
+                                        StowHaptics.tick(rootView)
+                                        if (beamTarget != null) lanShareItem = beamTarget else onOpenSettings()
+                                    }
+                                    .padding(horizontal = 6.dp, vertical = 4.dp)
+                            )
+                        }
                     }
                 }
 
-                // MUBI-inspired 3:4 Editorial Poster Fan for Recent Catches
+                // 1:1 MUBI Expanding Accordion 3:4 Editorial Poster Fan (matches koi_spatial_ux.html!)
                 if (!inSelectionMode && searchQuery.isBlank() && visibleItems.isNotEmpty()) {
                     item(span = StaggeredGridItemSpan.FullLine) {
-                        val featuredPosters = remember(visibleItems) { visibleItems.take(6) }
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "RECENT REELS & STILLS",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                if (state.videoCount > 0) {
-                                    Text(
-                                        text = "STILL CINEMA →",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .clickable {
-                                                StowHaptics.snap(rootView)
-                                                showOfflineFeed = true
-                                            }
-                                            .padding(horizontal = 8.dp, vertical = 3.dp)
-                                    )
-                                }
-                            }
+                        val fanItems = remember(visibleItems) { visibleItems.take(3) }
+                        val clampedIdx = activePosterIdx.coerceIn(0, fanItems.lastIndex)
+                        val activePoster = fanItems[clampedIdx]
+
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    .height(252.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                featuredPosters.forEachIndexed { idx, poster ->
+                                fanItems.forEachIndexed { idx, poster ->
+                                    val isExpanded = idx == clampedIdx
+                                    val animatedWeight by animateFloatAsState(
+                                        targetValue = if (isExpanded) 3.4f else 0.85f,
+                                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                                        label = "poster_w_$idx"
+                                    )
                                     val isAudioPoster = poster.mediaType == "AUDIO"
                                     val isVideoPoster = poster.mediaType == "VIDEO"
+                                    val fallbackGradients = listOf(
+                                        listOf(Color(0xFFBA3B17), Color(0xFF4A180D), Color(0xFF150E0C)),
+                                        listOf(Color(0xFF4B3886), Color(0xFF1F183B), Color(0xFF0E0C18)),
+                                        listOf(Color(0xFF275E3B), Color(0xFF132C1D), Color(0xFF0B140E))
+                                    )
+
                                     Surface(
                                         modifier = Modifier
-                                            .width(if (idx == 0) 168.dp else 138.dp)
-                                            .aspectRatio(3f / 4f)
-                                            .clip(RoundedCornerShape(22.dp))
+                                            .weight(animatedWeight)
+                                            .fillMaxSize()
+                                            .clip(RoundedCornerShape(26.dp))
                                             .clickable {
                                                 StowHaptics.tick(rootView)
-                                                if (isAudioPoster && onPlayAudio != null) {
+                                                if (!isExpanded) {
+                                                    activePosterIdx = idx
+                                                } else if (isAudioPoster && onPlayAudio != null) {
                                                     onPlayAudio(poster)
                                                 } else {
                                                     previewStartMs = 0L
                                                     previewItem = poster
                                                 }
                                             },
-                                        shape = RoundedCornerShape(22.dp),
+                                        shape = RoundedCornerShape(26.dp),
                                         color = StowPineElevated,
-                                        border = BorderStroke(
-                                            1.dp,
-                                            if (idx == 0) KoiCoral.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outline
-                                        )
+                                        shadowElevation = if (isExpanded) 12.dp else 4.dp
                                     ) {
                                         Box(modifier = Modifier.fillMaxSize()) {
-                                            if (isAudioPoster) {
-                                                Icon(
-                                                    imageVector = Icons.Default.AudioFile,
-                                                    contentDescription = poster.title,
-                                                    tint = KoiCoral,
-                                                    modifier = Modifier
-                                                        .size(40.dp)
-                                                        .align(Alignment.Center)
-                                                )
-                                            } else {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .background(Brush.verticalGradient(fallbackGradients[idx % fallbackGradients.size]))
+                                            )
+                                            if (!isAudioPoster) {
                                                 AsyncImage(
                                                     model = Uri.parse(poster.mediaStoreUri),
                                                     contentDescription = poster.title,
                                                     modifier = Modifier.fillMaxSize(),
-                                                    contentScale = ContentScale.Crop
+                                                    contentScale = ContentScale.Crop,
+                                                    alpha = if (isExpanded) 1f else 0.62f
                                                 )
                                             }
                                             Box(
@@ -323,58 +349,133 @@ fun LibraryScreen(
                                                     .background(
                                                         Brush.verticalGradient(
                                                             listOf(
-                                                                Color.Transparent,
-                                                                Color.Black.copy(alpha = 0.2f),
-                                                                Color.Black.copy(alpha = 0.90f)
+                                                                Color.Black.copy(alpha = if (isExpanded) 0.15f else 0.38f),
+                                                                Color.Black.copy(alpha = if (isExpanded) 0.22f else 0.45f),
+                                                                Color.Black.copy(alpha = if (isExpanded) 0.90f else 0.72f)
                                                             )
                                                         )
                                                     )
                                             )
-                                            Surface(
-                                                shape = CircleShape,
-                                                color = Color.Black.copy(alpha = 0.65f),
-                                                modifier = Modifier
-                                                    .align(Alignment.TopEnd)
-                                                    .padding(9.dp)
-                                            ) {
-                                                val tagLabel = when {
-                                                    poster.durationSec > 0 -> formatDuration(poster.durationSec)
-                                                    isAudioPoster -> "AUDIO"
-                                                    isVideoPoster -> "REEL"
-                                                    else -> "STILL"
-                                                }
-                                                Text(
-                                                    text = tagLabel,
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = StowInkOnDark,
-                                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                                                )
-                                            }
-                                            Column(
-                                                modifier = Modifier
-                                                    .align(Alignment.BottomStart)
-                                                    .padding(12.dp)
-                                            ) {
-                                                if (poster.creatorHandle.isNotBlank()) {
+
+                                            // Top badge or dimmed strip indicator dot
+                                            if (isExpanded) {
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .align(Alignment.TopCenter)
+                                                        .padding(14.dp),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    val tagText = poster.tag.takeIf { it.isNotBlank() }?.let { "#${it.removePrefix("#")}" }
+                                                        ?: poster.platform.ifBlank { "POND" }.uppercase()
+                                                    Surface(shape = CircleShape, color = Color.Black.copy(alpha = 0.48f)) {
+                                                        Text(
+                                                            text = tagText,
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = Color.White,
+                                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                                                        )
+                                                    }
+                                                    val tsText = when {
+                                                        poster.durationSec > 0 -> formatDuration(poster.durationSec)
+                                                        isAudioPoster -> "AUDIO"
+                                                        isVideoPoster -> "REEL"
+                                                        else -> "STILL"
+                                                    }
                                                     Text(
-                                                        text = "@${poster.creatorHandle.removePrefix("@")}",
+                                                        text = tsText,
                                                         style = MaterialTheme.typography.labelSmall,
-                                                        color = KoiCoral,
+                                                        color = Color.White
+                                                    )
+                                                }
+
+                                                Column(
+                                                    modifier = Modifier
+                                                        .align(Alignment.BottomStart)
+                                                        .padding(16.dp)
+                                                ) {
+                                                    Text(
+                                                        text = poster.title.ifBlank { poster.fileName.substringBeforeLast('.') },
+                                                        fontFamily = KoiEditorialSerif,
+                                                        style = MaterialTheme.typography.titleLarge,
+                                                        color = Color.White,
+                                                        maxLines = 2,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                    Spacer(modifier = Modifier.height(3.dp))
+                                                    val subLine = listOfNotNull(
+                                                        poster.creatorHandle.takeIf { it.isNotBlank() }?.let { "@${it.removePrefix("@")}" },
+                                                        formatBytes(poster.fileSizeBytes)
+                                                    ).joinToString(" · ")
+                                                    Text(
+                                                        text = subLine,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = Color.White.copy(alpha = 0.80f),
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis
                                                     )
-                                                    Spacer(modifier = Modifier.height(2.dp))
                                                 }
-                                                Text(
-                                                    text = poster.title.ifBlank { poster.fileName.substringBeforeLast('.') },
-                                                    fontFamily = KoiEditorialSerif,
-                                                    color = StowInkOnDark,
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    maxLines = 2,
-                                                    overflow = TextOverflow.Ellipsis
+                                            } else {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .align(Alignment.TopCenter)
+                                                        .padding(top = 16.dp)
+                                                        .size(8.dp)
+                                                        .clip(CircleShape)
+                                                        .background(Color.White.copy(alpha = 0.72f))
                                                 )
                                             }
                                         }
+                                    }
+                                }
+                            }
+
+                            // Spoken Moment Filmstrip Preview Card for the Active Expanded Poster (when captions exist!)
+                            val activeCue = remember(activePoster.id, activePoster.transcriptCuesJson) {
+                                io.github.omkarspace.koi.util.TranscriptParser.decodeCues(activePoster.transcriptCuesJson).firstOrNull()
+                            }
+                            if (activeCue != null) {
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(26.dp))
+                                        .clickable {
+                                            StowHaptics.snap(rootView)
+                                            previewStartMs = activeCue.startSec * 1000L
+                                            previewItem = activePoster
+                                        },
+                                    shape = RoundedCornerShape(26.dp),
+                                    color = MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                                ) {
+                                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = "SPOKEN MOMENT · INDEXED",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
+                                                Text(
+                                                    text = "JUMP ${formatDuration(activeCue.startSec)}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onPrimary,
+                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                                )
+                                            }
+                                        }
+                                        Text(
+                                            text = "“${activeCue.text}”",
+                                            style = KoiQuoteSerifStyle,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                 }
                             }

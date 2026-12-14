@@ -137,7 +137,7 @@ fun StowCanvasHeader(
                 ) {
                     Image(
                         painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                        contentDescription = "Stow",
+                        contentDescription = "Koi",
                         modifier = Modifier.size(32.dp)
                     )
                 }
@@ -178,7 +178,7 @@ fun StowCanvasHeader(
                     Text(
                         text = badgeText.uppercase(),
                         style = MaterialTheme.typography.labelSmall,
-                        color = StowInkOnDark
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -199,7 +199,7 @@ fun StowCanvasHeader(
                         Icon(
                             imageVector = Icons.Outlined.Settings,
                             contentDescription = "Settings",
-                            tint = StowInkOnDark,
+                            tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -409,28 +409,28 @@ fun StowStatTile(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, StowGunmetal)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                color = StowInkOnDark
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = StowInkMutedOnDark,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1
             )
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = value,
                 style = MaterialTheme.typography.headlineMedium,
-                color = StowInkOnDark
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }
@@ -503,9 +503,9 @@ fun StowFloatingSnackbarHost(
         modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp)
     ) { data ->
         Surface(
-            shape = RoundedCornerShape(14.dp),
-            color = StowCharcoal,
-            border = BorderStroke(1.dp, StowGunmetal),
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             shadowElevation = 10.dp
         ) {
             Row(
@@ -518,7 +518,7 @@ fun StowFloatingSnackbarHost(
                 Text(
                     text = data.visuals.message,
                     style = MaterialTheme.typography.bodySmall,
-                    color = StowInkOnDark,
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
                 data.visuals.actionLabel?.let { label ->
@@ -526,7 +526,7 @@ fun StowFloatingSnackbarHost(
                         Text(
                             text = label.uppercase(),
                             style = MaterialTheme.typography.labelSmall,
-                            color = StowVermilion
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }

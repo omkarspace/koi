@@ -1,6 +1,5 @@
 package io.github.omkarspace.koi.ui.home
 
-import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -16,21 +15,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -38,14 +39,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
@@ -56,8 +54,6 @@ import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -66,6 +62,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -73,19 +70,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -118,18 +117,16 @@ import io.github.omkarspace.koi.ui.library.LibraryViewModel
 import io.github.omkarspace.koi.ui.theme.ErrorRedDark
 import io.github.omkarspace.koi.ui.theme.KoiCoral
 import io.github.omkarspace.koi.ui.theme.KoiEditorialSerif
-import io.github.omkarspace.koi.ui.theme.KoiHeadlineSerifStyle
 import io.github.omkarspace.koi.ui.theme.KoiObsidianBg
 import io.github.omkarspace.koi.ui.theme.LocalKoiDarkTheme
 import io.github.omkarspace.koi.ui.theme.StowCharcoal
 import io.github.omkarspace.koi.ui.theme.StowGraphite
-import io.github.omkarspace.koi.ui.theme.StowGunmetal
 import io.github.omkarspace.koi.ui.theme.StowInkMutedOnDark
 import io.github.omkarspace.koi.ui.theme.StowInkOnDark
+import io.github.omkarspace.koi.ui.theme.StowMonoFamily
 import io.github.omkarspace.koi.ui.theme.StowOnVermilion
 import io.github.omkarspace.koi.ui.theme.StowVermilion
 import io.github.omkarspace.koi.ui.theme.SuccessGreenDark
-import io.github.omkarspace.koi.ui.theme.platformAuraColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -146,8 +143,9 @@ fun HomeScreen(
     onOpenSettings: () -> Unit = {},
     onUpdateYtDlp: () -> Unit = {},
     onPlayAudio: (DownloadedMediaEntity) -> Unit = {},
+    audioTimeLabel: String? = null,
     hasMiniPlayer: Boolean = false,
-    bottomBarPadding: Dp = 96.dp,
+    bottomBarPadding: Dp = 18.dp,
     isVaultLocked: Boolean = false
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -164,38 +162,34 @@ fun HomeScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
 
-    val activeTask = remember(queueTasks) {
-        queueTasks.firstOrNull {
+    val activeTasks = remember(queueTasks) {
+        queueTasks.filter {
             it.status == QueueTaskStatus.DOWNLOADING || it.status == QueueTaskStatus.QUEUED
         }
     }
+    val activeTask = activeTasks.firstOrNull()
     val completedCount = remember(queueTasks) {
         queueTasks.count { it.status == QueueTaskStatus.COMPLETED }
     }
 
     var isCompleteFlash by remember { mutableStateOf(false) }
-    var lastSeenCompleted by remember { mutableStateOf(completedCount) }
+    var lastSeenCompleted by remember { mutableIntStateOf(completedCount) }
     LaunchedEffect(completedCount) {
         if (completedCount > lastSeenCompleted) {
             isCompleteFlash = true
-            delay(2200L)
+            delay(2600L)
             isCompleteFlash = false
         }
         lastSeenCompleted = completedCount
     }
 
-    val detectedPlatform = remember(state.inputUrl) { FormatUtils.detectPlatformLabel(state.inputUrl) }
-    val clipboardPlatform = remember(clipboardSuggestion) {
-        clipboardSuggestion?.let { FormatUtils.detectPlatformLabel(it) }
-    }
-
-    var showDirectInput by remember { mutableStateOf(false) }
+    var pasteOpen by remember { mutableStateOf(false) }
     var previewCandidate by remember { mutableStateOf<MediaCandidate?>(null) }
     var showStillCinema by remember { mutableStateOf(false) }
     var quickQrItem by remember { mutableStateOf<DownloadedMediaEntity?>(null) }
 
     LaunchedEffect(state.inputUrl) {
-        if (state.inputUrl.isNotBlank()) showDirectInput = true
+        if (state.inputUrl.isNotBlank()) pasteOpen = true
     }
 
     LaunchedEffect(Unit) {
@@ -223,7 +217,7 @@ fun HomeScreen(
     val isPondIndeterminate = state.isValidating || state.isExtracting || (activeTask != null && activeTask.percent <= 0)
     val pondProgress = when {
         activeTask != null -> (activeTask.percent / 100f).coerceIn(0f, 1f)
-        state.isValidating || state.isExtracting -> 0.35f
+        state.isValidating || state.isExtracting -> 0.42f
         else -> 0f
     }
 
@@ -234,63 +228,72 @@ fun HomeScreen(
         else -> "DROP"
     }
     val centerSub = when {
-        isCompleteFlash -> "SAVED"
-        activeTask != null -> activeTask.speed.ifBlank { activeTask.status.name }
-        state.isValidating || state.isExtracting -> "TAP CANCEL"
-        !clipboardSuggestion.isNullOrBlank() -> clipboardPlatform ?: "CLIPBOARD"
-        else -> "PASTE LINK"
+        isCompleteFlash -> "saved in pond"
+        activeTask != null -> activeTask.speed.ifBlank { activeTask.phase.ifBlank { "catching stream…" } }
+        state.isValidating || state.isExtracting -> "tap to cancel"
+        else -> "tap pond to catch"
     }
 
     val whisperText = when {
         state.isValidating || state.isExtracting ->
-            state.extractionStatus ?: "Inspecting stream on-device…"
+            state.extractionStatus ?: "yt-dlp inspecting stream…"
         activeTask != null -> buildString {
-            append(activeTask.mediaInfo.title.ifBlank { "Catching stream…" })
+            append(activeTask.mediaInfo.title.ifBlank { "yt-dlp catching stream…" }.take(28))
             if (activeTask.percent > 0) append(" · ${activeTask.percent}%")
             if (activeTask.speed.isNotBlank()) append(" · ${activeTask.speed}")
         }
-        isCompleteFlash -> "Caught cleanly and saved to your Pond & Gallery."
-        !clipboardSuggestion.isNullOrBlank() -> "Link detected on clipboard — tap the pond or pill to catch."
-        else -> "Tap the pond to paste · zero ads, 100% on-device."
+        isCompleteFlash -> "saved in pond · subtitles searchable"
+        else -> "1,000+ sites · 100% on-device"
     }
 
-    val imeBottomPx = WindowInsets.ime.getBottom(LocalDensity.current)
-    val contentBottomPad = if (imeBottomPx > 0) 16.dp else (bottomBarPadding + 24.dp).coerceAtLeast(if (hasMiniPlayer) 168.dp else 108.dp)
     val surfaceColor = MaterialTheme.colorScheme.surface
-    val outlineColor = MaterialTheme.colorScheme.outline
+    val rimColor = if (isDark) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.08f)
+    val accent = MaterialTheme.colorScheme.primary
+    val onAccent = MaterialTheme.colorScheme.onPrimary
     val onBg = MaterialTheme.colorScheme.onBackground
-    val onSurface = MaterialTheme.colorScheme.onSurface
-    val mutedText = MaterialTheme.colorScheme.onSurfaceVariant
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        // Subtle atmospheric ambient glow behind the pond
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(340.dp)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.08f else 0.06f),
-                            Color.Transparent
-                        )
-                    )
-                )
+    Box(modifier = Modifier.fillMaxSize()) {
+        // 1. Full-Viewport Living Zen Pond Canvas (Twin Equal-Size Koi + Clear Pond + Floating Lily Pads + Motes)
+        LivingPondCanvas(
+            isLoading = isPondLoading,
+            isIndeterminate = isPondIndeterminate,
+            progress = pondProgress,
+            isCompleteFlash = isCompleteFlash,
+            centerPrimaryLabel = centerPrimary,
+            centerSubLabel = centerSub,
+            onCenterTap = {
+                when {
+                    state.isValidating || state.isExtracting -> viewModel.cancelFetch()
+                    activeTask != null -> onOpenQueue()
+                    state.inputUrl.isNotBlank() -> {
+                        keyboard?.hide()
+                        viewModel.onExtract()
+                    }
+                    !clipboardSuggestion.isNullOrBlank() -> onUseClipboardSuggestion(clipboardSuggestion)
+                    else -> {
+                        val clip = AndroidIntentHelper.readClipboardText(context)
+                        val found = FormatUtils.extractUrls(clip).firstOrNull()
+                        if (!found.isNullOrBlank()) {
+                            viewModel.onPaste(found)
+                        } else {
+                            pasteOpen = true
+                        }
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxSize(),
+            pondCenterYFraction = 0.56f
         )
 
+        // 2. Top Minimal Chrome + Left-Aligned Editorial Headline + Smart Clipboard / "+" Morph Pill
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = contentBottomPad),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 24.dp, vertical = 10.dp)
         ) {
-            // 1. Minimalist Spatial Top Bar (koi emblem + quiet QR shortcut + Settings gear)
+            // Minimal Top Edge Header (exact koi_spatial_ux.html rhythm)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -298,13 +301,13 @@ fun HomeScreen(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = KoiObsidianBg,
-                        border = BorderStroke(1.dp, outlineColor.copy(alpha = 0.6f)),
-                        modifier = Modifier.size(34.dp)
+                        border = BorderStroke(1.dp, rimColor),
+                        modifier = Modifier.size(26.dp)
                     ) {
                         Image(
                             painter = painterResource(id = R.drawable.ic_launcher_foreground),
@@ -312,74 +315,337 @@ fun HomeScreen(
                             modifier = Modifier.fillMaxSize()
                         )
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "koi",
-                            fontFamily = KoiEditorialSerif,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Normal,
-                            letterSpacing = (-0.5).sp,
-                            color = onBg
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (activeTask != null) MaterialTheme.colorScheme.primary
-                                    else if (isDark) Color(0xFF34D399) else Color(0xFF15803D)
-                                )
-                        )
-                    }
+                    Text(
+                        text = "koi",
+                        fontFamily = KoiEditorialSerif,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 20.sp,
+                        letterSpacing = (-0.4).sp,
+                        color = onBg
+                    )
                 }
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
+                    // Quiet live Queue or Podcast indicator pill
+                    val statusPillText = when {
+                        activeTasks.isNotEmpty() -> "${activeTasks.size} LIVE"
+                        audioTimeLabel != null -> audioTimeLabel
+                        else -> null
+                    }
+                    if (statusPillText != null) {
+                        Surface(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .clickable {
+                                    StowHaptics.tick(view)
+                                    if (activeTasks.isNotEmpty()) onOpenQueue() else onOpenLibrary()
+                                },
+                            shape = CircleShape,
+                            color = surfaceColor.copy(alpha = 0.9f),
+                            border = BorderStroke(1.dp, rimColor)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(accent)
+                                )
+                                Text(
+                                    text = statusPillText,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = muted
+                                )
+                            }
+                        }
+                    }
+
+                    // QR ◉ Pill (instant Boarding-Pass LAN Beam for latest saved file)
                     val latestShareable = libraryState.allItems.firstOrNull()
                     if (!isVaultLocked && latestShareable != null) {
                         Surface(
                             modifier = Modifier
-                                .size(38.dp)
                                 .clip(CircleShape)
                                 .clickable {
                                     StowHaptics.tick(view)
                                     quickQrItem = latestShareable
                                 },
                             shape = CircleShape,
-                            color = surfaceColor,
-                            border = BorderStroke(1.dp, outlineColor)
+                            color = accent.copy(alpha = 0.16f)
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.QrCode2,
-                                    contentDescription = "Send latest to PC via QR",
-                                    tint = onSurface,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
+                            Text(
+                                text = "QR ◉",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = accent,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
                         }
                     }
 
+                    // Quiet Settings Gear
                     Surface(
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(30.dp)
                             .clip(CircleShape)
                             .clickable {
                                 StowHaptics.tick(view)
                                 onOpenSettings()
                             },
                         shape = CircleShape,
-                        color = surfaceColor,
-                        border = BorderStroke(1.dp, outlineColor)
+                        color = surfaceColor.copy(alpha = 0.85f),
+                        border = BorderStroke(1.dp, rimColor)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Default.Settings,
                                 contentDescription = "Settings",
-                                tint = onSurface,
+                                tint = muted,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            // Left-Aligned Editorial Serif Headline ("Drop a stream.\nKeep it still.")
+            Text(
+                text = buildAnnotatedString {
+                    append("Drop a stream.\nKeep it ")
+                    withStyle(SpanStyle(fontStyle = FontStyle.Italic, color = accent)) {
+                        append("still.")
+                    }
+                },
+                style = TextStyle(
+                    fontFamily = KoiEditorialSerif,
+                    fontSize = 34.sp,
+                    lineHeight = 37.sp,
+                    letterSpacing = (-0.7).sp,
+                    color = onBg
+                )
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Single-Row Smart Clipboard Ripple Pill + Circular "+" Direct Paste Morph
+            if (pasteOpen) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = CircleShape,
+                    color = surfaceColor.copy(alpha = 0.94f),
+                    border = BorderStroke(1.dp, accent)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 15.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            if (state.inputUrl.isEmpty()) {
+                                Text(
+                                    text = "Paste YouTube, Reels, Bluesky URL…",
+                                    fontFamily = StowMonoFamily,
+                                    fontSize = 12.sp,
+                                    color = muted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            BasicTextField(
+                                value = state.inputUrl,
+                                onValueChange = { viewModel.onUrlChanged(it) },
+                                singleLine = true,
+                                textStyle = TextStyle(
+                                    fontFamily = StowMonoFamily,
+                                    fontSize = 12.sp,
+                                    color = onBg
+                                ),
+                                cursorBrush = SolidColor(accent),
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                keyboardActions = KeyboardActions(
+                                    onDone = {
+                                        keyboard?.hide()
+                                        viewModel.onExtract()
+                                    }
+                                ),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        Surface(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .clickable {
+                                    StowHaptics.snap(view)
+                                    keyboard?.hide()
+                                    if (state.inputUrl.isBlank()) {
+                                        val clip = AndroidIntentHelper.readClipboardText(context)
+                                        if (clip.isNotBlank()) viewModel.onPaste(clip)
+                                    } else {
+                                        viewModel.onExtract()
+                                    }
+                                },
+                            shape = CircleShape,
+                            color = accent
+                        ) {
+                            Text(
+                                text = if (state.inputUrl.isBlank()) "PASTE" else "DIAL →",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = onAccent,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                StowHaptics.tick(view)
+                                keyboard?.hide()
+                                viewModel.onUrlChanged("")
+                                pasteOpen = false
+                            },
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(Icons.Default.Close, contentDescription = "Close", tint = muted, modifier = Modifier.size(15.dp))
+                        }
+                    }
+                }
+
+                // Quick 1-tap Presets tucked cleanly right below expanded paste bar
+                if (presets.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(7.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        presets.forEach { preset ->
+                            Surface(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable {
+                                        StowHaptics.tick(view)
+                                        keyboard?.hide()
+                                        if (state.inputUrl.isBlank()) {
+                                            val clip = AndroidIntentHelper.readClipboardText(context)
+                                            val clipUrl = FormatUtils.extractUrls(clip).firstOrNull()
+                                            if (!clipUrl.isNullOrBlank()) {
+                                                viewModel.onUrlChanged(clipUrl)
+                                                viewModel.onQuickPreset(preset)
+                                            }
+                                        } else {
+                                            viewModel.onQuickPreset(preset)
+                                        }
+                                    },
+                                shape = CircleShape,
+                                color = surfaceColor.copy(alpha = 0.88f),
+                                border = BorderStroke(1.dp, rimColor)
+                            ) {
+                                Text(
+                                    text = "⚡ ${preset.name.uppercase()}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = onBg,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val hasClip = !clipboardSuggestion.isNullOrBlank()
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(CircleShape)
+                            .clickable {
+                                StowHaptics.tick(view)
+                                if (hasClip && clipboardSuggestion != null) {
+                                    onUseClipboardSuggestion(clipboardSuggestion)
+                                } else {
+                                    val clip = AndroidIntentHelper.readClipboardText(context)
+                                    val found = FormatUtils.extractUrls(clip).firstOrNull()
+                                    if (!found.isNullOrBlank()) {
+                                        viewModel.onPaste(found)
+                                    } else {
+                                        pasteOpen = true
+                                    }
+                                }
+                            },
+                        shape = CircleShape,
+                        color = surfaceColor.copy(alpha = 0.90f),
+                        border = BorderStroke(1.dp, rimColor)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(7.dp)
+                                        .clip(CircleShape)
+                                        .background(accent)
+                                )
+                                Text(
+                                    text = if (hasClip && clipboardSuggestion != null) {
+                                        clipboardSuggestion.removePrefix("https://").removePrefix("http://").removePrefix("www.")
+                                    } else {
+                                        "paste any link · 1,000+ sites"
+                                    },
+                                    fontFamily = StowMonoFamily,
+                                    fontSize = 12.sp,
+                                    color = onBg.copy(alpha = if (hasClip) 0.92f else 0.65f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "DIAL →",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = accent
+                            )
+                        }
+                    }
+
+                    // Circular "+" Direct Paste Morph Trigger
+                    Surface(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .clickable {
+                                StowHaptics.tick(view)
+                                pasteOpen = true
+                            },
+                        shape = CircleShape,
+                        color = surfaceColor.copy(alpha = 0.90f),
+                        border = BorderStroke(1.dp, rimColor)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = "Paste custom link",
+                                tint = onBg,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -387,377 +653,14 @@ fun HomeScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // 2. Editorial Serif Hero Headline
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "Drop a stream.",
-                    style = KoiHeadlineSerifStyle,
-                    color = onBg,
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    text = "Keep it still.",
-                    style = KoiHeadlineSerifStyle.copy(fontStyle = FontStyle.Italic),
-                    color = MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center
-                )
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // 3. Centerpiece Living Zen Pond Canvas (Twin Equal-Size Koi + Lily Pads + Yin-Yang Loader)
-            LivingPondCanvas(
-                isLoading = isPondLoading,
-                isIndeterminate = isPondIndeterminate,
-                progress = pondProgress,
-                isCompleteFlash = isCompleteFlash,
-                centerPrimaryLabel = centerPrimary,
-                centerSubLabel = centerSub,
-                onCenterTap = {
-                    when {
-                        state.isValidating || state.isExtracting -> {
-                            viewModel.cancelFetch()
-                        }
-                        activeTask != null -> {
-                            onOpenQueue()
-                        }
-                        state.inputUrl.isNotBlank() -> {
-                            keyboard?.hide()
-                            viewModel.onExtract()
-                        }
-                        !clipboardSuggestion.isNullOrBlank() -> {
-                            onUseClipboardSuggestion(clipboardSuggestion)
-                        }
-                        else -> {
-                            val clip = AndroidIntentHelper.readClipboardText(context)
-                            val found = FormatUtils.extractUrls(clip).firstOrNull()
-                            if (!found.isNullOrBlank()) {
-                                viewModel.onPaste(found)
-                            } else {
-                                showDirectInput = true
-                                scope.launch { snackbarHostState.showSnackbar("Paste any video, audio, or post link below") }
-                            }
-                        }
-                    }
-                },
-                modifier = Modifier.size(282.dp)
-            )
-
-            // 4. Quiet Phase Whisper Line (tap during active download to view Queue)
-            Text(
-                text = whisperText,
-                style = MaterialTheme.typography.bodySmall,
-                color = mutedText,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .clickable(enabled = activeTask != null) { onOpenQueue() }
-                    .padding(horizontal = 12.dp, vertical = 4.dp)
-            )
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // 5. Smart Clipboard Ripple Pill + Compact "+" Direct Paste Morph Trigger
-            AnimatedVisibility(
-                visible = !clipboardSuggestion.isNullOrBlank() && state.inputUrl.isBlank(),
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
-            ) {
-                clipboardSuggestion?.let { clipUrl ->
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 10.dp),
-                        shape = RoundedCornerShape(22.dp),
-                        color = surfaceColor,
-                        border = BorderStroke(
-                            1.dp,
-                            platformAuraColor(clipboardPlatform).copy(alpha = 0.65f)
-                        )
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(
-                                    modifier = Modifier.weight(1f),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    StowLavenderBadge(text = clipboardPlatform ?: "LINK")
-                                    Text(
-                                        text = clipUrl.removePrefix("https://").removePrefix("http://"),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                IconButton(
-                                    onClick = onDismissClipboardSuggestion,
-                                    modifier = Modifier.size(26.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Close,
-                                        contentDescription = "Dismiss",
-                                        tint = mutedText,
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                }
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(7.dp)
-                            ) {
-                                Button(
-                                    onClick = {
-                                        StowHaptics.snap(view)
-                                        onUseClipboardSuggestion(clipUrl)
-                                    },
-                                    modifier = Modifier
-                                        .weight(1.3f)
-                                        .height(36.dp),
-                                    shape = CircleShape,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = MaterialTheme.colorScheme.primary,
-                                        contentColor = MaterialTheme.colorScheme.onPrimary
-                                    ),
-                                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
-                                ) {
-                                    Text("CATCH", style = MaterialTheme.typography.labelSmall)
-                                }
-                                Surface(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(36.dp)
-                                        .clip(CircleShape)
-                                        .clickable {
-                                            StowHaptics.tick(view)
-                                            onDismissClipboardSuggestion()
-                                            viewModel.onUrlChanged(clipUrl)
-                                            viewModel.onQuickExtract("AUDIO_MP3")
-                                        },
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.surfaceVariant,
-                                    border = BorderStroke(1.dp, outlineColor)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Text("MP3", style = MaterialTheme.typography.labelSmall, color = onSurface)
-                                    }
-                                }
-                                Surface(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(36.dp)
-                                        .clip(CircleShape)
-                                        .clickable {
-                                            StowHaptics.tick(view)
-                                            onDismissClipboardSuggestion()
-                                            viewModel.onUrlChanged(clipUrl)
-                                            viewModel.onQuickExtract("VIDEO_720")
-                                        },
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.surfaceVariant,
-                                    border = BorderStroke(1.dp, outlineColor)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Text("720P", style = MaterialTheme.typography.labelSmall, color = onSurface)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Direct Paste Morph Pill / Expanded Input
-            if (!showDirectInput) {
-                Surface(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable {
-                            StowHaptics.tick(view)
-                            showDirectInput = true
-                        },
-                    shape = CircleShape,
-                    color = surfaceColor,
-                    border = BorderStroke(1.dp, outlineColor)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = "Paste link",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = "PASTE OR TYPE ANY LINK",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = onSurface
-                        )
-                    }
-                }
-            } else {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
-                    color = surfaceColor,
-                    border = BorderStroke(
-                        width = 1.2.dp,
-                        color = if (detectedPlatform != null) platformAuraColor(detectedPlatform) else outlineColor
-                    )
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        // Presets row
-                        if (presets.isNotEmpty() || detectedPlatform != null) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                if (detectedPlatform != null) {
-                                    StowLavenderBadge(text = detectedPlatform)
-                                }
-                                presets.forEach { preset ->
-                                    Surface(
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .clickable {
-                                                StowHaptics.tick(view)
-                                                keyboard?.hide()
-                                                if (state.inputUrl.isBlank()) {
-                                                    val clip = AndroidIntentHelper.readClipboardText(context)
-                                                    val clipUrl = FormatUtils.extractUrls(clip).firstOrNull()
-                                                    if (!clipUrl.isNullOrBlank()) {
-                                                        viewModel.onUrlChanged(clipUrl)
-                                                        viewModel.onQuickPreset(preset)
-                                                    } else {
-                                                        scope.launch { snackbarHostState.showSnackbar("Paste or copy a media link first") }
-                                                    }
-                                                } else {
-                                                    viewModel.onQuickPreset(preset)
-                                                }
-                                            },
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.surfaceVariant,
-                                        border = BorderStroke(1.dp, outlineColor)
-                                    ) {
-                                        Text(
-                                            text = "⚡ ${preset.name.uppercase()}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = onSurface,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            OutlinedTextField(
-                                value = state.inputUrl,
-                                onValueChange = { viewModel.onUrlChanged(it) },
-                                placeholder = {
-                                    Text(
-                                        text = "https://youtube.com, instagram, tiktok…",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = mutedText,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                },
-                                trailingIcon = {
-                                    if (state.inputUrl.isNotEmpty()) {
-                                        IconButton(
-                                            onClick = {
-                                                StowHaptics.tick(view)
-                                                viewModel.onUrlChanged("")
-                                            },
-                                            modifier = Modifier.size(30.dp)
-                                        ) {
-                                            Icon(Icons.Default.Clear, contentDescription = "Clear", tint = mutedText, modifier = Modifier.size(16.dp))
-                                        }
-                                    } else {
-                                        IconButton(
-                                            onClick = {
-                                                StowHaptics.tick(view)
-                                                val text = AndroidIntentHelper.readClipboardText(context)
-                                                if (text.isNotBlank()) viewModel.onPaste(text)
-                                            },
-                                            modifier = Modifier.size(32.dp)
-                                        ) {
-                                            Icon(Icons.Default.ContentPaste, contentDescription = "Paste", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(17.dp))
-                                        }
-                                    }
-                                },
-                                singleLine = true,
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(16.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedTextColor = onSurface,
-                                    unfocusedTextColor = onSurface,
-                                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                    unfocusedBorderColor = outlineColor,
-                                    cursorColor = MaterialTheme.colorScheme.primary,
-                                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant
-                                ),
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                                keyboardActions = KeyboardActions(
-                                    onDone = {
-                                        keyboard?.hide()
-                                        viewModel.onExtract()
-                                    }
-                                )
-                            )
-
-                            StowActionButton(
-                                text = if (state.isValidating || state.isExtracting) "…" else "Catch",
-                                onClick = {
-                                    keyboard?.hide()
-                                    viewModel.onExtract()
-                                },
-                                enabled = state.inputUrl.isNotBlank(),
-                                isLoading = state.isValidating || state.isExtracting
-                            )
-                        }
-                    }
-                }
-            }
-
-            // 6. Error Card
+            // Floating Error Card if extraction failed
             AnimatedVisibility(
                 visible = state.error != null,
                 enter = fadeIn() + expandVertically(),
                 exit = fadeOut() + shrinkVertically()
             ) {
                 state.error?.let { err ->
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     HomeErrorCard(
                         error = err,
                         onUpdateYtDlp = {
@@ -773,119 +676,171 @@ fun HomeScreen(
                     )
                 }
             }
+        }
 
-            // 7. Spatial Bottom Shelf (`↑ N IN POND` + `STILL →`)
-            if (!isVaultLocked && state.extractedCandidates.isEmpty()) {
-                Spacer(modifier = Modifier.height(16.dp))
-                val reelItems = remember(libraryState.allItems) {
-                    libraryState.allItems.filter { it.mediaType == "VIDEO" || it.mediaType == "IMAGE" }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Surface(
-                        modifier = Modifier
-                            .weight(1.25f)
-                            .clip(RoundedCornerShape(18.dp))
-                            .clickable {
-                                StowHaptics.tick(view)
-                                onOpenLibrary()
-                            },
-                        shape = RoundedCornerShape(18.dp),
-                        color = surfaceColor,
-                        border = BorderStroke(1.dp, outlineColor)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "↑ ${libraryState.totalCount} IN POND",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = onSurface
-                            )
-                            Text(
-                                text = FormatUtils.formatBytes(libraryState.totalSizeBytes),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = mutedText
-                            )
-                        }
-                    }
-
-                    Surface(
-                        modifier = Modifier
-                            .weight(0.85f)
-                            .clip(RoundedCornerShape(18.dp))
-                            .clickable {
-                                StowHaptics.tick(view)
-                                if (reelItems.isNotEmpty()) {
-                                    showStillCinema = true
-                                } else {
-                                    onOpenLibrary()
-                                }
-                            },
-                        shape = RoundedCornerShape(18.dp),
-                        color = if (reelItems.isNotEmpty()) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else surfaceColor,
-                        border = BorderStroke(
-                            1.dp,
-                            if (reelItems.isNotEmpty()) MaterialTheme.colorScheme.primary.copy(alpha = 0.65f) else outlineColor
-                        )
-                    ) {
-                        Box(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "STILL →",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (reelItems.isNotEmpty()) MaterialTheme.colorScheme.primary else mutedText
-                            )
-                        }
-                    }
-                }
+        // 3. Quiet Phase Whisper Pill + Spatial Bottom Water-Line Shelf (`[●●● ↑ N IN POND]` & `[STILL →]`)
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(start = 20.dp, end = 20.dp, bottom = bottomBarPadding),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // Phase Whisper Pill directly beneath the Pond Basin
+            Surface(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(enabled = activeTask != null) { onOpenQueue() },
+                shape = CircleShape,
+                color = if (isDark) Color(0xFF0E0D0C).copy(alpha = 0.62f) else Color(0xFFF6F1EA).copy(alpha = 0.78f)
+            ) {
+                Text(
+                    text = whisperText,
+                    fontFamily = StowMonoFamily,
+                    fontSize = 11.sp,
+                    color = muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
+                )
             }
 
-            // 8. Multi-Slide Carousel / Highlight Cherry-Picker (preserved 100%)
-            AnimatedVisibility(
-                visible = state.extractedCandidates.isNotEmpty(),
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
+            // Spatial Bottom Water-Line Shelf (Zero Generic 3-Tab Bottom Bar!)
+            val reelItems = remember(libraryState.allItems) {
+                libraryState.allItems.filter { it.mediaType == "VIDEO" }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                val pagerState = rememberPagerState(pageCount = { state.extractedCandidates.size })
-
-                Column(
-                    modifier = Modifier.padding(top = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                Surface(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable {
+                            StowHaptics.tick(view)
+                            onOpenLibrary()
+                        },
+                    shape = CircleShape,
+                    color = surfaceColor.copy(alpha = 0.92f),
+                    border = BorderStroke(1.dp, rimColor)
                 ) {
-                    if (state.extractedCandidates.size > 1) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "SLIDE ${pagerState.currentPage + 1}/${state.extractedCandidates.size} · ${state.selectedIndices.size} SELECTED",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = onBg
+                    Row(
+                        modifier = Modifier.padding(horizontal = 15.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
+                        // 3 overlapping colorful poster micro-dots (exact koi_spatial_ux.html touch!)
+                        Box(modifier = Modifier.width(30.dp).height(14.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .size(14.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFC8461C))
                             )
-                            TextButton(
-                                onClick = {
-                                    if (state.selectedIndices.size == state.extractedCandidates.size) {
-                                        viewModel.deselectAllCandidates()
-                                    } else {
-                                        viewModel.selectAllCandidates()
+                            Box(
+                                modifier = Modifier
+                                    .offset(x = 8.dp)
+                                    .size(14.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFF4B3886))
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .offset(x = 16.dp)
+                                    .size(14.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFF275E3B))
+                            )
+                        }
+                        Text(
+                            text = if (isVaultLocked) "↑ ARCHIVE" else "↑ ${libraryState.totalCount} IN POND",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = onBg
+                        )
+                    }
+                }
+
+                Surface(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable {
+                            StowHaptics.tick(view)
+                            if (!isVaultLocked && reelItems.isNotEmpty()) {
+                                showStillCinema = true
+                            } else {
+                                onOpenLibrary()
+                            }
+                        },
+                    shape = CircleShape,
+                    color = accent.copy(alpha = 0.16f),
+                    border = BorderStroke(1.dp, accent.copy(alpha = 0.32f))
+                ) {
+                    Text(
+                        text = "STILL →",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = accent,
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 11.dp)
+                    )
+                }
+            }
+        }
+
+        // 4. Multi-Slide Carousel / Highlight Cherry-Picker Floating Overlay (only when multi-slide candidates exist)
+        AnimatedVisibility(
+            visible = state.extractedCandidates.isNotEmpty(),
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            val pagerState = rememberPagerState(pageCount = { state.extractedCandidates.size })
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background.copy(alpha = 0.96f))
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "SLIDE ${pagerState.currentPage + 1}/${state.extractedCandidates.size} · ${state.selectedIndices.size} SELECTED",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = onBg
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (state.extractedCandidates.size > 1) {
+                                TextButton(
+                                    onClick = {
+                                        if (state.selectedIndices.size == state.extractedCandidates.size) {
+                                            viewModel.deselectAllCandidates()
+                                        } else {
+                                            viewModel.selectAllCandidates()
+                                        }
                                     }
+                                ) {
+                                    Text(
+                                        text = if (state.selectedIndices.size == state.extractedCandidates.size) "NONE" else "ALL",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = KoiCoral
+                                    )
                                 }
-                            ) {
-                                Text(
-                                    text = if (state.selectedIndices.size == state.extractedCandidates.size) "DESELECT ALL" else "SELECT ALL",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = KoiCoral
-                                )
+                            }
+                            TextButton(onClick = { viewModel.onUrlChanged("") }) {
+                                Text("CLOSE", style = MaterialTheme.typography.labelSmall, color = muted)
                             }
                         }
                     }
@@ -919,12 +874,12 @@ fun HomeScreen(
                                         Text(
                                             text = if (candidate.mediaType == MediaType.VIDEO) "Video" else "Photo",
                                             style = MaterialTheme.typography.titleMedium,
-                                            color = StowInkOnDark
+                                            color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Text(
                                             text = candidate.creatorHandle?.let { "@$it" } ?: candidate.platform.displayName,
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = StowInkMutedOnDark
+                                            color = muted
                                         )
                                     }
                                 }
@@ -937,7 +892,7 @@ fun HomeScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .aspectRatio(16f / 10f)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(16.dp))
                                     .background(StowGraphite)
                                     .clickable { previewCandidate = candidate },
                                 contentAlignment = Alignment.Center
@@ -971,21 +926,21 @@ fun HomeScreen(
                                     TextButton(onClick = { viewModel.onDownloadAudio(candidate) }) {
                                         Icon(Icons.Default.AudioFile, contentDescription = null, tint = StowVermilion, modifier = Modifier.size(15.dp))
                                         Spacer(modifier = Modifier.width(4.dp))
-                                        Text("AUDIO", style = MaterialTheme.typography.labelSmall, color = StowInkOnDark)
+                                        Text("AUDIO", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
                                     }
                                 }
                                 if (!candidate.thumbnailUrl.isNullOrBlank()) {
                                     TextButton(onClick = { viewModel.onDownloadCover(candidate) }) {
                                         Icon(Icons.Default.Image, contentDescription = null, tint = StowVermilion, modifier = Modifier.size(15.dp))
                                         Spacer(modifier = Modifier.width(4.dp))
-                                        Text("COVER", style = MaterialTheme.typography.labelSmall, color = StowInkOnDark)
+                                        Text("COVER", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
                                     }
                                 }
                                 if (!candidate.caption.isNullOrBlank()) {
                                     TextButton(onClick = { copyWithSnackbar("Caption", candidate.caption) }) {
                                         Icon(Icons.Default.ContentCopy, contentDescription = null, tint = StowVermilion, modifier = Modifier.size(15.dp))
                                         Spacer(modifier = Modifier.width(4.dp))
-                                        Text("CAPTION", style = MaterialTheme.typography.labelSmall, color = StowInkOnDark)
+                                        Text("CAPTION", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
                                     }
                                 }
                             }
@@ -1030,9 +985,7 @@ fun HomeScreen(
                     }
 
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 4.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -1132,12 +1085,12 @@ fun HomeScreen(
         AlertDialog(
             onDismissRequest = { viewModel.dismissDuplicatePrompt() },
             containerColor = MaterialTheme.colorScheme.surface,
-            title = { Text("Already in Pond", style = MaterialTheme.typography.titleLarge, color = onSurface) },
+            title = { Text("Already in Pond", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface) },
             text = {
                 Text(
                     text = "This post is already saved in your Koi pond. Catch another copy?",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = mutedText
+                    color = muted
                 )
             },
             confirmButton = {
@@ -1145,8 +1098,8 @@ fun HomeScreen(
                     onClick = { viewModel.onDownload(force = true) },
                     shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
+                        containerColor = accent,
+                        contentColor = onAccent
                     ),
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
                 ) {
@@ -1155,7 +1108,7 @@ fun HomeScreen(
             },
             dismissButton = {
                 TextButton(onClick = { viewModel.dismissDuplicatePrompt() }) {
-                    Text("CANCEL", color = mutedText, style = MaterialTheme.typography.labelSmall)
+                    Text("CANCEL", color = muted, style = MaterialTheme.typography.labelSmall)
                 }
             },
             shape = RoundedCornerShape(24.dp)

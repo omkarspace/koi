@@ -253,7 +253,7 @@ fun SettingsScreen(
             SettingsChipGroup(
                 label = "Filename template",
                 options = listOf(
-                    "{title}" to "STOW_TITLE",
+                    "{title}" to "KOI_TITLE",
                     "{creator}_{title}" to "CREATOR_TITLE",
                     "{date}_{title}" to "DATE_TITLE",
                     "{platform}_{creator}_{title}" to "SITE_CREATOR"
