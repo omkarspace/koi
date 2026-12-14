@@ -43,7 +43,7 @@ import io.github.omkarspace.koi.ui.components.StowSegmentedProgressBar
 import io.github.omkarspace.koi.ui.theme.ErrorRedDark
 import io.github.omkarspace.koi.ui.theme.StowCharcoal
 import io.github.omkarspace.koi.ui.theme.StowGraphite
-import io.github.omkarspace.koi.ui.theme.StowGunmetal
+// theme outline
 import io.github.omkarspace.koi.ui.theme.StowInkMutedOnDark
 import io.github.omkarspace.koi.ui.theme.StowInkOnDark
 import io.github.omkarspace.koi.ui.theme.StowOnVermilion
@@ -68,7 +68,7 @@ fun ClipboardSuggestionBanner(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        color = StowCharcoal,
+        color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.2.dp, aura.copy(alpha = 0.85f)),
         shadowElevation = 6.dp
     ) {
@@ -99,7 +99,7 @@ fun ClipboardSuggestionBanner(
                     Text(
                         text = url,
                         style = MaterialTheme.typography.bodySmall,
-                        color = StowInkOnDark,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -114,7 +114,7 @@ fun ClipboardSuggestionBanner(
                     Icon(
                         Icons.Default.Clear,
                         contentDescription = "Dismiss",
-                        tint = StowInkMutedOnDark,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -149,10 +149,10 @@ fun ClipboardSuggestionBanner(
                     },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, StowGunmetal),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     contentPadding = PaddingValues(vertical = 8.dp, horizontal = 8.dp)
                 ) {
-                    Text("MP3", style = MaterialTheme.typography.labelSmall, color = StowInkOnDark)
+                    Text("MP3", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
                 }
                 OutlinedButton(
                     onClick = {
@@ -161,10 +161,10 @@ fun ClipboardSuggestionBanner(
                     },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, StowGunmetal),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     contentPadding = PaddingValues(vertical = 8.dp, horizontal = 8.dp)
                 ) {
-                    Text("720P", style = MaterialTheme.typography.labelSmall, color = StowInkOnDark)
+                    Text("720P", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
                 }
             }
         }
@@ -183,10 +183,10 @@ fun HomeErrorCard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = ErrorRedDark, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(10.dp))
-            Text("Unable to fetch media", style = MaterialTheme.typography.titleMedium, color = StowInkOnDark)
+            Text("Unable to fetch media", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         }
         Spacer(modifier = Modifier.height(6.dp))
-        Text(AppErrorMapper.toUserMessage(error), style = MaterialTheme.typography.bodySmall, color = StowInkMutedOnDark)
+        Text(AppErrorMapper.toUserMessage(error), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(modifier = Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (error is AppError.YouTubeBotCheck || error is AppError.ParserOutdated) {
@@ -203,10 +203,10 @@ fun HomeErrorCard(
                 }
             }
             TextButton(onClick = onRetry) {
-                Text("RETRY", color = StowInkOnDark, style = MaterialTheme.typography.labelSmall)
+                Text("RETRY", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelSmall)
             }
             TextButton(onClick = onDismiss) {
-                Text("DISMISS", color = StowInkMutedOnDark, style = MaterialTheme.typography.labelSmall)
+                Text("DISMISS", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
             }
         }
     }
@@ -227,7 +227,7 @@ fun ActiveDownloadBanner(
                 Text(
                     text = task.mediaInfo.title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = StowInkOnDark,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

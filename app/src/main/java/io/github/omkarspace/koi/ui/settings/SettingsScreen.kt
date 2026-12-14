@@ -126,8 +126,8 @@ fun SettingsScreen(
     }
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedTextColor = StowInkOnDark,
-        unfocusedTextColor = StowInkOnDark,
+        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
         focusedBorderColor = StowLavender,
         unfocusedBorderColor = StowPineMuted,
         focusedContainerColor = StowPineElevated,
@@ -169,7 +169,7 @@ fun SettingsScreen(
 
         // Block 1: Appearance & Automation
         StowDarkBlock {
-            Text("Appearance", style = MaterialTheme.typography.titleLarge, color = StowInkOnDark)
+            Text("Appearance", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
             Spacer(modifier = Modifier.height(10.dp))
             SettingsChipGroup(
                 label = "Theme",
@@ -231,7 +231,7 @@ fun SettingsScreen(
 
         // Block 2: Downloads & Storage
         StowDarkBlock {
-            Text("Downloads & storage", style = MaterialTheme.typography.titleLarge, color = StowInkOnDark)
+            Text("Downloads & storage", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
             Spacer(modifier = Modifier.height(12.dp))
 
             SettingsChipGroup(
@@ -271,7 +271,7 @@ fun SettingsScreen(
             )
 
             SettingsDivider()
-            Text("Gallery subfolder", style = MaterialTheme.typography.bodySmall, color = StowInkMutedOnDark)
+            Text("Gallery subfolder", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -304,7 +304,7 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Custom folder (SAF / SD card)", style = MaterialTheme.typography.titleMedium, color = StowInkOnDark)
+                    Text("Custom folder (SAF / SD card)", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                     Text(
                         text = if (state.customOutputTreeUri.isNotBlank()) {
                             "Custom folder active (falls back to Gallery if unmounted)"
@@ -312,7 +312,7 @@ fun SettingsScreen(
                             "Default: Device Gallery (Movies/Music/Pictures)"
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = StowInkMutedOnDark
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Row {
@@ -336,7 +336,7 @@ fun SettingsScreen(
             )
 
             SettingsDivider()
-            Text("Proxy URL (HTTP / SOCKS5 / Orbot Tor)", style = MaterialTheme.typography.bodySmall, color = StowInkMutedOnDark)
+            Text("Proxy URL (HTTP / SOCKS5 / Orbot Tor)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -346,7 +346,7 @@ fun SettingsScreen(
                 OutlinedTextField(
                     value = proxyDraft,
                     onValueChange = { proxyDraft = it },
-                    placeholder = { Text("e.g. socks5://127.0.0.1:9050", style = MaterialTheme.typography.bodySmall, color = StowInkMutedOnDark) },
+                    placeholder = { Text("e.g. socks5://127.0.0.1:9050", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp),
@@ -373,7 +373,7 @@ fun SettingsScreen(
             }
 
             SettingsDivider()
-            Text("Custom yt-dlp flags (advanced)", style = MaterialTheme.typography.bodySmall, color = StowInkMutedOnDark)
+            Text("Custom yt-dlp flags (advanced)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -383,7 +383,7 @@ fun SettingsScreen(
                 OutlinedTextField(
                     value = customArgsDraft,
                     onValueChange = { customArgsDraft = it },
-                    placeholder = { Text("e.g. --geo-bypass --proxy socks5://...", style = MaterialTheme.typography.bodySmall, color = StowInkMutedOnDark) },
+                    placeholder = { Text("e.g. --geo-bypass --proxy socks5://...", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp),
@@ -565,7 +565,7 @@ fun SettingsScreen(
                 Text(
                     text = "100% on-device · zero ads · zero trackers.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = StowInkMutedOnDark,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f)
                 )
                 TextButton(onClick = { showNetworkTransparency = true }) {
@@ -584,11 +584,11 @@ fun SettingsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Advanced & engine", style = MaterialTheme.typography.titleLarge, color = StowInkOnDark)
+                    Text("Advanced & engine", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
                     Text(
                         text = "yt-dlp ${state.ytDlpVersion} · Updates · Logs · Backup · Cache",
                         style = MaterialTheme.typography.bodySmall,
-                        color = StowInkMutedOnDark
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Text(
@@ -657,7 +657,7 @@ fun SettingsScreen(
                                 Icon(Icons.Default.Refresh, contentDescription = null, tint = StowLavender, modifier = Modifier.size(15.dp))
                             }
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("SYNC RULES", style = MaterialTheme.typography.labelSmall, color = StowInkOnDark)
+                            Text("SYNC RULES", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
                         }
 
                         OutlinedButton(
@@ -673,7 +673,7 @@ fun SettingsScreen(
                                 Icon(Icons.Default.SystemUpdate, contentDescription = null, tint = StowLavender, modifier = Modifier.size(15.dp))
                             }
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("APP UPDATE", style = MaterialTheme.typography.labelSmall, color = StowInkOnDark)
+                            Text("APP UPDATE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
                         }
                     }
 
@@ -715,8 +715,8 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Extraction log", style = MaterialTheme.typography.titleMedium, color = StowInkOnDark)
-                            Text("Recent yt-dlp & fallback logs", style = MaterialTheme.typography.bodySmall, color = StowInkMutedOnDark)
+                            Text("Extraction log", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                            Text("Recent yt-dlp & fallback logs", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         TextButton(onClick = {
                             viewModel.refreshDiagnosticLogs()
@@ -735,8 +735,8 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Backup settings & history (JSON)", style = MaterialTheme.typography.titleMedium, color = StowInkOnDark)
-                            Text("Export or restore preferences, presets & library metadata", style = MaterialTheme.typography.bodySmall, color = StowInkMutedOnDark)
+                            Text("Backup settings & history (JSON)", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                            Text("Export or restore preferences, presets & library metadata", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Row {
                             TextButton(onClick = {
@@ -749,7 +749,7 @@ fun SettingsScreen(
                                     }
                                 }
                             }) {
-                                Text("IMPORT", color = StowInkOnDark, style = MaterialTheme.typography.labelSmall)
+                                Text("IMPORT", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelSmall)
                             }
                             TextButton(onClick = {
                                 val runExport = {
@@ -773,8 +773,8 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Clear engine cache", style = MaterialTheme.typography.titleMedium, color = StowInkOnDark)
-                            Text("Removes leftover temp & yt-dlp cache files", style = MaterialTheme.typography.bodySmall, color = StowInkMutedOnDark)
+                            Text("Clear engine cache", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                            Text("Removes leftover temp & yt-dlp cache files", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         TextButton(onClick = {
                             viewModel.clearEngineCache { msg ->
@@ -792,8 +792,8 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Clear library history", style = MaterialTheme.typography.titleMedium, color = StowInkOnDark)
-                            Text("Gallery files stay intact", style = MaterialTheme.typography.bodySmall, color = StowInkMutedOnDark)
+                            Text("Clear library history", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                            Text("Gallery files stay intact", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         TextButton(onClick = {
                             if (isVaultLocked) {

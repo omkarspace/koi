@@ -1,0 +1,5 @@
+v4.1.0 — Spatial Gestures, Live LAN Progress & Still Cinema Pro
+• Swipe up on the Living Pond for Archive, or swipe left for Still Cinema
+• Live PC transfer progress border on the Ceramic Boarding-Pass Wi-Fi QR Coaster
+• Still Cinema Pro: draggable coral seek line, double-tap ±10s, direct QR Beam & Audio Puck handoff + Per-Pond playback
+• Always-on local transcript indexing across YouTube, TikTok, Instagram & Vimeo + refreshed Obsidian Pond widget

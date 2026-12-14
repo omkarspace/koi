@@ -9,7 +9,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,8 +31,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ClosedCaption
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
@@ -54,7 +57,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,6 +76,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import io.github.omkarspace.koi.core.util.StowHaptics
 import io.github.omkarspace.koi.data.local.DownloadedMediaEntity
 import io.github.omkarspace.koi.ui.theme.KoiCoral
 import io.github.omkarspace.koi.ui.theme.KoiCoralGlow
@@ -81,16 +87,20 @@ import io.github.omkarspace.koi.util.TranscriptParser
 import kotlinx.coroutines.delay
 
 /**
- * Koi Zero-Chrome Still Cinema:
- * - Finite offline vertical swipe feed ("01/14 · 0 ALGO")
- * - Tap anywhere to fade chrome completely down to a whisper-thin 3dp glowing coral water-line scrubber
- * - Synced italic serif offline captions overlay when indexed transcript cues are available
+ * Koi Zero-Chrome Still Cinema Pro:
+ * - Finite offline vertical swipe feed ("STILL · 01/14 · 0 ALGO")
+ * - Single tap toggles chrome completely down to the 3dp glowing coral water-line scrubber
+ * - Double-tap left/right edges to seek -10s / +10s; drag along bottom water-line to scrub
+ * - Direct floating QR Beam & Audio Puck handoff + synced offline italic captions
  */
 @OptIn(UnstableApi::class)
 @Composable
 fun OfflineReelFeedDialog(
     videos: List<DownloadedMediaEntity>,
     initialIndex: Int = 0,
+    pondLabel: String? = null,
+    onBeamQr: ((DownloadedMediaEntity) -> Unit)? = null,
+    onPlayAudio: ((DownloadedMediaEntity) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     if (videos.isEmpty()) {
@@ -98,6 +108,7 @@ fun OfflineReelFeedDialog(
         return
     }
     val context = LocalContext.current
+    val view = LocalView.current
     val pagerState = rememberPagerState(
         initialPage = initialIndex.coerceIn(0, videos.lastIndex),
         pageCount = { videos.size }
@@ -109,6 +120,7 @@ fun OfflineReelFeedDialog(
     var showCaptions by remember { mutableStateOf(true) }
     var positionMs by remember { mutableLongStateOf(0L) }
     var durationMs by remember { mutableLongStateOf(1L) }
+    var seekFlashLabel by remember { mutableStateOf<String?>(null) }
 
     val exoPlayer = remember {
         ExoPlayer.Builder(context.applicationContext)
@@ -140,12 +152,18 @@ fun OfflineReelFeedDialog(
         exoPlayer.playWhenReady = true
     }
 
-    // Track playback position smoothly for the 3dp coral water-line scrubber & synced offline captions
+    LaunchedEffect(seekFlashLabel) {
+        if (seekFlashLabel != null) {
+            delay(650L)
+            seekFlashLabel = null
+        }
+    }
+
     LaunchedEffect(exoPlayer) {
         while (true) {
             positionMs = exoPlayer.currentPosition.coerceAtLeast(0L)
             durationMs = exoPlayer.duration.takeIf { it > 0L } ?: 1L
-            delay(180L)
+            delay(160L)
         }
     }
 
@@ -178,13 +196,21 @@ fun OfflineReelFeedDialog(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) {
-                            if (isCurrent) {
-                                showChrome = !showChrome
-                            }
+                        .pointerInput(isCurrent) {
+                            detectTapGestures(
+                                onTap = {
+                                    if (isCurrent) showChrome = !showChrome
+                                },
+                                onDoubleTap = { offset ->
+                                    if (!isCurrent) return@detectTapGestures
+                                    val deltaMs = if (offset.x < size.width / 2f) -10_000L else 10_000L
+                                    val target = (exoPlayer.currentPosition + deltaMs).coerceIn(0L, durationMs)
+                                    exoPlayer.seekTo(target)
+                                    positionMs = target
+                                    StowHaptics.tick(view)
+                                    seekFlashLabel = if (deltaMs < 0) "« 10s" else "10s »"
+                                }
+                            )
                         }
                 ) {
                     if (isCurrent) {
@@ -201,10 +227,31 @@ fun OfflineReelFeedDialog(
                         )
                     }
 
-                    // Synced italic editorial offline captions (stays visible even in zero-chrome mode if enabled!)
+                    // Transient double-tap seek indicator
+                    AnimatedVisibility(
+                        visible = isCurrent && seekFlashLabel != null,
+                        enter = fadeIn(),
+                        exit = fadeOut(),
+                        modifier = Modifier.align(Alignment.Center)
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.Black.copy(alpha = 0.68f),
+                            border = BorderStroke(1.dp, KoiCoral.copy(alpha = 0.7f))
+                        ) {
+                            Text(
+                                text = seekFlashLabel.orEmpty(),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = KoiInkDark,
+                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp)
+                            )
+                        }
+                    }
+
+                    // Synced italic editorial offline captions
                     if (isCurrent && showCaptions && !activeCaptionText.isNullOrBlank()) {
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(16.dp),
                             color = Color.Black.copy(alpha = 0.62f),
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
@@ -212,7 +259,7 @@ fun OfflineReelFeedDialog(
                                 .padding(
                                     start = 24.dp,
                                     end = 24.dp,
-                                    bottom = if (showChrome) 128.dp else 32.dp
+                                    bottom = if (showChrome) 136.dp else 36.dp
                                 )
                         ) {
                             Text(
@@ -244,7 +291,7 @@ fun OfflineReelFeedDialog(
                                     )
                                 )
                                 .navigationBarsPadding()
-                                .padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 22.dp)
+                                .padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 26.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -282,11 +329,17 @@ fun OfflineReelFeedDialog(
                                     Text(
                                         text = item.title.ifBlank { item.fileName.substringBeforeLast('.') },
                                         fontFamily = KoiEditorialSerif,
-                                        fontSize = 18.sp,
-                                        lineHeight = 22.sp,
+                                        fontSize = 19.sp,
+                                        lineHeight = 23.sp,
                                         color = KoiInkDark,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "0 ALGO · DOUBLE-TAP ±10S · DRAG LINE TO SCRUB",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                        color = KoiInkDark.copy(alpha = 0.62f)
                                     )
                                 }
 
@@ -331,6 +384,40 @@ fun OfflineReelFeedDialog(
                                                 imageVector = Icons.Default.ClosedCaption,
                                                 contentDescription = "Toggle Captions",
                                                 tint = if (showCaptions) KoiCoral else KoiInkDark,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                    if (onPlayAudio != null) {
+                                        StillPillButton(
+                                            onClick = {
+                                                StowHaptics.tick(view)
+                                                exoPlayer.pause()
+                                                onDismiss()
+                                                onPlayAudio(item)
+                                            }
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.MusicNote,
+                                                contentDescription = "Listen in background",
+                                                tint = KoiInkDark,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                    if (onBeamQr != null) {
+                                        StillPillButton(
+                                            onClick = {
+                                                StowHaptics.tick(view)
+                                                exoPlayer.pause()
+                                                onDismiss()
+                                                onBeamQr(item)
+                                            }
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.QrCode2,
+                                                contentDescription = "Beam via Wi-Fi QR",
+                                                tint = KoiInkDark,
                                                 modifier = Modifier.size(18.dp)
                                             )
                                         }
@@ -384,25 +471,48 @@ fun OfflineReelFeedDialog(
                 }
             }
 
-            // Whisper-thin 3dp glowing coral water-line scrubber (ALWAYS visible even in Zero-Chrome mode!)
+            // Interactive Draggable 3dp Glowing Coral Water-Line Scrubber (ALWAYS accessible even in Zero-Chrome mode!)
             val progressFrac = (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
                     .fillMaxWidth()
-                    .height(3.dp)
-                    .background(Color.White.copy(alpha = 0.14f))
+                    .height(22.dp)
+                    .pointerInput(durationMs) {
+                        detectTapGestures { offset ->
+                            val frac = (offset.x / size.width.toFloat()).coerceIn(0f, 1f)
+                            val target = (frac * durationMs).toLong()
+                            exoPlayer.seekTo(target)
+                            positionMs = target
+                        }
+                    }
+                    .pointerInput(durationMs) {
+                        detectHorizontalDragGestures { change, _ ->
+                            val frac = (change.position.x / size.width.toFloat()).coerceIn(0f, 1f)
+                            val target = (frac * durationMs).toLong()
+                            exoPlayer.seekTo(target)
+                            positionMs = target
+                        }
+                    },
+                contentAlignment = Alignment.BottomCenter
             ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(progressFrac)
+                        .fillMaxWidth()
                         .height(3.dp)
-                        .background(Brush.horizontalGradient(listOf(KoiCoral, KoiCoralGlow)))
-                )
+                        .background(Color.White.copy(alpha = 0.16f))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(progressFrac)
+                            .height(3.dp)
+                            .background(Brush.horizontalGradient(listOf(KoiCoral, KoiCoralGlow)))
+                    )
+                }
             }
 
-            // Collapsible Top Bar: Finite "01/14 · 0 ALGO" badge + Close
+            // Collapsible Top Bar: Finite "STILL · 01/14 · #TAG" badge + Close
             AnimatedVisibility(
                 visible = showChrome,
                 enter = fadeIn(),
@@ -419,13 +529,14 @@ fun OfflineReelFeedDialog(
                 ) {
                     val idxFormatted = (pagerState.currentPage + 1).toString().padStart(2, '0')
                     val totalFormatted = videos.size.toString().padStart(2, '0')
+                    val scopeSuffix = pondLabel?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: " · 0 ALGO"
                     Surface(
                         shape = CircleShape,
                         color = KoiObsidianSurface.copy(alpha = 0.78f),
                         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f))
                     ) {
                         Text(
-                            text = "STILL · $idxFormatted/$totalFormatted · 0 ALGO",
+                            text = "STILL · $idxFormatted/$totalFormatted$scopeSuffix",
                             style = MaterialTheme.typography.labelSmall,
                             color = KoiInkDark,
                             modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp)

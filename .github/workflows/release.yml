@@ -108,7 +108,7 @@ jobs:
             echo "### Verification & Trust"
             echo "- **SHA-256 Checksums:** Run \`sha256sum -c checksums.txt\` after downloading."
             echo "- **Sigstore Keyless Signature:** Verify \`checksums.txt\` against \`checksums.txt.sigstore.json\` with \`cosign verify-blob\`."
-            echo "- **Build Provenance (SLSA / Sigstore):** Run \`gh attestation verify <apk-file> --repo omkarspace/stow\` or inspect the attached \`.intoto.jsonl\` provenance bundle."
+            echo "- **Build Provenance (SLSA / Sigstore):** Run \`gh attestation verify <apk-file> --repo omkarspace/koi\` or inspect the attached \`.intoto.jsonl\` provenance bundle."
           } > "$RUNNER_TEMP/verification_notes.md"
 
           if [ -n "$VT_API_KEY" ]; then

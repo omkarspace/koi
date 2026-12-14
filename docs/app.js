@@ -1,4 +1,4 @@
-/* Stow® Static Site Interactions — Zero Trackers, Zero Cookies, Pure Vanilla JS */
+/* Koi Static Site Interactions — Zero Trackers, Zero Cookies, Pure Vanilla JS */
 (function () {
   'use strict';
 
@@ -198,19 +198,19 @@
 
   const abiCatalog = {
     'arm64-v8a': {
-      name: 'stow-v3.2.0-arm64-v8a.apk',
+      name: 'koi-v4.1.0-arm64-v8a.apk',
       size: '63.6 MB',
-      url: 'https://github.com/omkarspace/stow/releases/latest'
+      url: 'https://github.com/omkarspace/koi/releases/latest'
     },
     'armeabi-v7a': {
-      name: 'stow-v3.2.0-armeabi-v7a.apk',
+      name: 'koi-v4.1.0-armeabi-v7a.apk',
       size: '56.8 MB',
-      url: 'https://github.com/omkarspace/stow/releases/latest'
+      url: 'https://github.com/omkarspace/koi/releases/latest'
     },
     x86_64: {
-      name: 'stow-v3.2.0-x86_64.apk',
+      name: 'koi-v4.1.0-x86_64.apk',
       size: '66.5 MB',
-      url: 'https://github.com/omkarspace/stow/releases/latest'
+      url: 'https://github.com/omkarspace/koi/releases/latest'
     }
   };
   let selectedAbi = 'arm64-v8a';
@@ -232,7 +232,7 @@
   });
 
   if (dlButtons.length > 0 || verLabels.length > 0) {
-    fetch('https://api.github.com/repos/omkarspace/stow/releases/latest', {
+    fetch('https://api.github.com/repos/omkarspace/koi/releases/latest', {
       headers: { Accept: 'application/vnd.github+json' }
     })
       .then((res) => (res.ok ? res.json() : null))
@@ -279,7 +279,7 @@
         renderAbiSelection(selectedAbi);
       })
       .catch(() => {
-        /* Fallback URLs already point to https://github.com/omkarspace/stow/releases/latest */
+        /* Fallback URLs already point to https://github.com/omkarspace/koi/releases/latest */
       });
   }
 
@@ -290,7 +290,7 @@
   const dlCountWrap = document.querySelector('[data-github-downloads-wrap]');
 
   if (starsEl && starsWrap) {
-    fetch('https://api.github.com/repos/omkarspace/stow', {
+    fetch('https://api.github.com/repos/omkarspace/koi', {
       headers: { Accept: 'application/vnd.github+json' }
     })
       .then((r) => (r.ok ? r.json() : null))
@@ -304,7 +304,7 @@
   }
 
   if (dlCountEl && dlCountWrap) {
-    fetch('https://api.github.com/repos/omkarspace/stow/releases?per_page=10', {
+    fetch('https://api.github.com/repos/omkarspace/koi/releases?per_page=10', {
       headers: { Accept: 'application/vnd.github+json' }
     })
       .then((r) => (r.ok ? r.json() : null))
@@ -465,7 +465,7 @@
     }
   }
 
-  // 9. Interactive "Will Stow Support My Link?" Checker
+  // 9. Interactive "Will Koi Support My Link?" Checker
   const PLATFORM_DB = [
     {
       key: 'youtube',
@@ -512,7 +512,7 @@
       match: /(soundcloud\.com|bandcamp\.com|mixcloud\.com)/i,
       name: 'SoundCloud, Bandcamp & Mixcloud',
       engine: 'yt-dlp Nightly + FFmpeg Audio Pipeline',
-      summary: 'Downloads full tracks and sets with embedded album cover art & metadata — playable offline in Stow’s Docked Audio Mini-Player.',
+      summary: 'Downloads full tracks and sets with embedded album cover art & metadata — playable offline in Koi’s Docked Audio Mini-Player.',
       tags: ['MP3 320k', 'M4A Original', 'FLAC / OPUS', 'Album Cover Art', 'Sets & Playlists']
     },
     {

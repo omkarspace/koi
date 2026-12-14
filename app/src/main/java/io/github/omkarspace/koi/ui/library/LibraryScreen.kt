@@ -1260,8 +1260,13 @@ fun LibraryScreen(
         val offlineVideos = remember(visibleItems) {
             visibleItems.filter { it.mediaType == "VIDEO" && it.mediaStoreUri.isNotBlank() }
         }
+        val activePondLabel = state.selectedTag?.let { "#${it.removePrefix("#")}" }
+            ?: state.selectedPlatform?.uppercase()
         OfflineReelFeedDialog(
             videos = offlineVideos,
+            pondLabel = activePondLabel,
+            onBeamQr = { item -> lanShareItem = item },
+            onPlayAudio = onPlayAudio,
             onDismiss = { showOfflineFeed = false }
         )
     }

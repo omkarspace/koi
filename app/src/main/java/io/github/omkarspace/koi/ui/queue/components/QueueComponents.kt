@@ -61,7 +61,7 @@ import io.github.omkarspace.koi.ui.components.StowDarkBlock
 import io.github.omkarspace.koi.ui.components.StowSegmentedProgressBar
 import io.github.omkarspace.koi.ui.theme.ErrorRedDark
 import io.github.omkarspace.koi.ui.theme.StowCharcoal
-import io.github.omkarspace.koi.ui.theme.StowGunmetal
+// theme outline
 import io.github.omkarspace.koi.ui.theme.StowInkMutedOnDark
 import io.github.omkarspace.koi.ui.theme.StowInkOnDark
 import io.github.omkarspace.koi.ui.theme.StowLavender
@@ -122,7 +122,7 @@ fun GroupedQueueStackCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = StowInkOnDark,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -135,7 +135,7 @@ fun GroupedQueueStackCard(
                 Text(
                     text = summary.uppercase(),
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (doneCount == tasks.size) SuccessGreenDark else StowInkMutedOnDark
+                    color = if (doneCount == tasks.size) SuccessGreenDark else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             if (activeCount > 0) {
@@ -149,13 +149,13 @@ fun GroupedQueueStackCard(
                     }
                 }
                 IconButton(onClick = onRemoveStack, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Default.Close, contentDescription = "Remove stack", tint = StowInkMutedOnDark, modifier = Modifier.size(17.dp))
+                    Icon(Icons.Default.Close, contentDescription = "Remove stack", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(17.dp))
                 }
             }
             Icon(
                 imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                 contentDescription = if (expanded) "Collapse" else "Expand",
-                tint = StowInkMutedOnDark,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -165,7 +165,7 @@ fun GroupedQueueStackCard(
 
         AnimatedVisibility(visible = expanded) {
             Column(modifier = Modifier.padding(top = 12.dp)) {
-                HorizontalDivider(color = StowGunmetal)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 Spacer(modifier = Modifier.height(8.dp))
                 tasks.forEachIndexed { idx, task ->
                     Row(
@@ -178,7 +178,7 @@ fun GroupedQueueStackCard(
                         Text(
                             text = "${(idx + 1).toString().padStart(2, '0')} · ${task.mediaInfo.title}",
                             style = MaterialTheme.typography.bodySmall,
-                            color = StowInkOnDark,
+                            color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
@@ -214,7 +214,7 @@ fun GroupedQueueStackCard(
                             else -> Text(
                                 text = task.status.name,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = StowInkMutedOnDark
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -249,13 +249,13 @@ fun QueueEmptyState() {
             Text(
                 text = "No active downloads.",
                 style = MaterialTheme.typography.titleLarge,
-                color = StowInkOnDark
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "Drop any link in the Koi pond or share from another app to start catching.",
                 style = MaterialTheme.typography.bodySmall,
-                color = StowInkMutedOnDark,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
         }
@@ -308,7 +308,7 @@ fun QueueTaskCard(
                 Text(
                     text = task.mediaInfo.title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = StowInkOnDark,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -322,7 +322,7 @@ fun QueueTaskCard(
                 Text(
                     text = meta,
                     style = MaterialTheme.typography.bodySmall,
-                    color = StowInkMutedOnDark,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -334,12 +334,12 @@ fun QueueTaskCard(
                         Icon(Icons.Default.Pause, contentDescription = "Pause", tint = StowLavender, modifier = Modifier.size(18.dp))
                     }
                     IconButton(onClick = onCancel, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Default.Close, contentDescription = "Cancel", tint = StowInkMutedOnDark, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.Close, contentDescription = "Cancel", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                     }
                 }
                 QueueTaskStatus.COMPLETED -> {
                     IconButton(onClick = onOpen, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Default.OpenInNew, contentDescription = "Open", tint = StowInkOnDark, modifier = Modifier.size(17.dp))
+                        Icon(Icons.Default.OpenInNew, contentDescription = "Open", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(17.dp))
                     }
                     IconButton(onClick = onShare, modifier = Modifier.size(32.dp)) {
                         Icon(Icons.Default.Share, contentDescription = "Share", tint = StowLavender, modifier = Modifier.size(17.dp))
@@ -351,7 +351,7 @@ fun QueueTaskCard(
                 QueueTaskStatus.WAITING_WIFI,
                 QueueTaskStatus.WAITING_CHARGING -> {
                     IconButton(onClick = onRemove, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Default.Close, contentDescription = "Remove", tint = StowInkMutedOnDark, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.Close, contentDescription = "Remove", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -364,7 +364,7 @@ fun QueueTaskCard(
                 Text(
                     text = "Queued · waiting for slot...",
                     style = MaterialTheme.typography.bodySmall,
-                    color = StowInkMutedOnDark
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 

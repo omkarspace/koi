@@ -307,7 +307,7 @@ fun StowSegmentedProgressBar(
         Text(
             text = "${animatedPercent.toInt()}%",
             style = MaterialTheme.typography.headlineMedium,
-            color = StowInkOnDark
+            color = MaterialTheme.colorScheme.onSurface
         )
         Spacer(modifier = Modifier.width(12.dp))
         Row(
@@ -320,7 +320,7 @@ fun StowSegmentedProgressBar(
                 val segColor = when {
                     i < filledCount -> StowVermilion
                     isLeading -> StowVermilion.copy(alpha = pulseAlpha)
-                    else -> StowGunmetal
+                    else -> MaterialTheme.colorScheme.outline
                 }
                 Box(
                     modifier = Modifier

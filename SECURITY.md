@@ -28,10 +28,10 @@ Every official GitHub Release built via `.github/workflows/release.yml` ships wi
 sha256sum -c checksums.txt
 
 # 2. Verify cryptographic build provenance (requires GitHub CLI)
-gh attestation verify koi-v4.0.0-arm64-v8a.apk --repo omkarspace/stow
+gh attestation verify koi-v4.1.0-arm64-v8a.apk --repo omkarspace/koi
 
 # 3. (Optional) Verify APK signing certificate fingerprint
-apksigner verify --print-certs koi-v4.0.0-arm64-v8a.apk
+apksigner verify --print-certs koi-v4.1.0-arm64-v8a.apk
 ```
 
 Passing `gh attestation verify` cryptographically proves the APK was built directly from this public repository on GitHub-hosted runners without modification.
@@ -41,7 +41,7 @@ Passing `gh attestation verify` cryptographically proves the APK was built direc
 If you discover a security issue (such as intent hijacking, path traversal in file naming, command-flag injection, or unsafe WebView behavior):
 
 1. **Do not** open a public GitHub issue with exploit details.
-2. Use GitHub's **Security Advisories** (*Security → Report a vulnerability*) on [omkarspace/stow](https://github.com/omkarspace/stow/security).
+2. Use GitHub's **Security Advisories** (*Security → Report a vulnerability*) on [omkarspace/koi](https://github.com/omkarspace/koi/security).
 3. Include steps to reproduce, affected version, and suggested mitigation if known.
 
 We aim to acknowledge vulnerability reports within **72 hours** and ship a patched release as quickly as possible.

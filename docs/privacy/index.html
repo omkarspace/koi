@@ -6,17 +6,17 @@
   <title>Privacy &amp; Network Transparency Audit — Koi for Android</title>
   <meta name="description" content="Koi runs 100% on-device with zero ads, zero trackers, zero analytics, zero Play Services, strict TLS certificate checks, Biometric Pond Lock, Incognito Mode, and optional local-only cookies." />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-  <link rel="canonical" href="https://omkarspace.github.io/stow/privacy/" />
-  <link rel="alternate" type="text/plain" title="LLMs.txt" href="https://omkarspace.github.io/stow/llms.txt" />
+  <link rel="canonical" href="https://omkarspace.github.io/koi/privacy/" />
+  <link rel="alternate" type="text/plain" title="LLMs.txt" href="https://omkarspace.github.io/koi/llms.txt" />
   <link rel="manifest" href="../site.webmanifest" />
   <meta name="theme-color" content="#111214" />
   <meta property="og:type" content="article" />
-  <meta property="og:url" content="https://omkarspace.github.io/stow/privacy/" />
-  <meta property="og:title" content="Privacy & Network Audit — Stow for Android" />
-  <meta property="og:description" content="Zero ads, zero trackers, zero proxy servers. Inspect every network call Stow makes and every privacy protection built in." />
-  <meta property="og:image" content="https://omkarspace.github.io/stow/assets/og-card.jpg" />
+  <meta property="og:url" content="https://omkarspace.github.io/koi/privacy/" />
+  <meta property="og:title" content="Privacy & Network Audit — Koi for Android" />
+  <meta property="og:description" content="Zero ads, zero trackers, zero proxy servers. Inspect every network call Koi makes and every privacy protection built in." />
+  <meta property="og:image" content="https://omkarspace.github.io/koi/assets/og-card.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:image" content="https://omkarspace.github.io/stow/assets/og-card.jpg" />
+  <meta name="twitter:image" content="https://omkarspace.github.io/koi/assets/og-card.jpg" />
   <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -27,8 +27,8 @@
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     "itemListElement": [
-      { "@type": "ListItem", "position": 1, "name": "Stow Home", "item": "https://omkarspace.github.io/stow/" },
-      { "@type": "ListItem", "position": 2, "name": "Privacy & Network Audit", "item": "https://omkarspace.github.io/stow/privacy/" }
+      { "@type": "ListItem", "position": 1, "name": "Koi Home", "item": "https://omkarspace.github.io/koi/" },
+      { "@type": "ListItem", "position": 2, "name": "Privacy & Network Audit", "item": "https://omkarspace.github.io/koi/privacy/" }
     ]
   }
   </script>
@@ -51,7 +51,7 @@
       </nav>
       <div class="nav-actions">
         <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle theme">☾</button>
-        <a class="btn btn-primary btn-sm nav-dl-btn" data-apk-download href="https://github.com/omkarspace/stow/releases/latest">Download APK</a>
+        <a class="btn btn-primary btn-sm nav-dl-btn" data-apk-download href="https://github.com/omkarspace/koi/releases/latest">Download APK</a>
         <button class="icon-btn mobile-menu-btn" type="button" data-mobile-menu-toggle aria-expanded="false" aria-controls="mobile-drawer" aria-label="Open menu">☰</button>
       </div>
     </div>
@@ -64,7 +64,7 @@
         <a href="../compare/">Compare</a>
         <a href="./" aria-current="page">Privacy &amp; Audit</a>
         <a href="../faq/">FAQ</a>
-        <a class="btn btn-primary btn-sm" data-apk-download href="https://github.com/omkarspace/stow/releases/latest">↓ Download Latest APK</a>
+        <a class="btn btn-primary btn-sm" data-apk-download href="https://github.com/omkarspace/koi/releases/latest">↓ Download Latest APK</a>
       </div>
     </nav>
   </header>
@@ -72,19 +72,19 @@
   <main class="section">
     <div class="container">
       <nav class="breadcrumb" aria-label="Breadcrumb">
-        <a href="../">Stow</a> <span>/</span> <span>Privacy &amp; Network Audit</span>
+        <a href="../">Koi</a> <span>/</span> <span>Privacy &amp; Network Audit</span>
       </nav>
 
       <div class="section-header">
         <div class="eyebrow">ZERO TELEMETRY · ZERO PROXY SERVERS</div>
         <h1>100% on-device privacy &amp; network transparency.</h1>
-        <p>Unlike cloud downloader sites or Play Store wrappers, Stow never proxies your URLs, never collects analytics, and ships zero proprietary tracking SDKs.</p>
+        <p>Unlike cloud downloader sites or Play Store wrappers, Koi never proxies your URLs, never collects analytics, and ships zero proprietary tracking SDKs.</p>
       </div>
 
       <div class="grid-2" style="margin-bottom:24px;">
         <article class="hw-block">
           <span class="feature-num">01 / ZERO TRACKING</span>
-          <h3>What Stow NEVER Includes</h3>
+          <h3>What Koi NEVER Includes</h3>
           <p>Zero Google Analytics, zero Firebase, zero Crashlytics, zero AdMob, zero Play Services, zero account registration, and zero cloud backup servers.</p>
         </article>
         <article class="hw-block">
@@ -107,17 +107,17 @@
       <div class="hw-block" style="margin-bottom:24px;">
         <span class="feature-num">VERIFIABLE BUILDS &amp; SUPPLY-CHAIN TRUST</span>
         <h3>Cryptographic Release Verification</h3>
-        <p style="margin-top:8px;">Every official release APK is built in public GitHub Actions workflows with Android’s encrypted <code>dependenciesInfo</code> blob stripped (<code>includeInApk = false</code>), audited continuously with <strong>OpenSSF Scorecard</strong>, and published with SHA-256 <code>checksums.txt</code> plus <strong>GitHub Build Provenance Attestations (Sigstore)</strong> — verifiable locally via <code>gh attestation verify &lt;apk&gt; --repo omkarspace/stow</code>.</p>
+        <p style="margin-top:8px;">Every official release APK is built in public GitHub Actions workflows with Android’s encrypted <code>dependenciesInfo</code> blob stripped (<code>includeInApk = false</code>), audited continuously with <strong>OpenSSF Scorecard</strong>, and published with SHA-256 <code>checksums.txt</code> plus <strong>GitHub Build Provenance Attestations (Sigstore)</strong> — verifiable locally via <code>gh attestation verify &lt;apk&gt; --repo omkarspace/koi</code>.</p>
       </div>
 
       <div class="hw-block">
         <span class="feature-num">COMPLETE NETWORK AUDIT</span>
-        <h3>Every Network Connection Stow Can Make</h3>
+        <h3>Every Network Connection Koi Can Make</h3>
         <ul style="color:var(--ink-dark-muted);padding-left:20px;margin:12px 0 0;display:flex;flex-direction:column;gap:8px;">
           <li><strong style="color:#fff;">Media URLs you paste or share:</strong> Connected directly from your phone to the target site/CDN using your device’s own network (or your own configured HTTP/SOCKS5/Tor proxy URL). Optional clipboard prefetch runs only if you explicitly turn ON <em>Clipboard Auto-Detect</em> and <em>Incognito Mode</em> is OFF.</li>
           <li><strong style="color:#fff;">Optional 3rd-Party Fallback APIs (OFF by default):</strong> Strictly disabled out of the box. Only if you manually toggle <em>Allow 3rd-party fallback APIs</em> ON in Privacy settings will TikTok photo slideshow or X fallbacks query <code>tikwm.com</code> or <code>api.vxtwitter.com</code>.</li>
           <li><strong style="color:#fff;">yt-dlp Nightly Engine Update:</strong> Checks official GitHub Releases at most once every 24 hours (or when you tap <em>Update yt-dlp Engine</em> in Settings) so extractors stay working.</li>
-          <li><strong style="color:#fff;">App Update Check / Parser Rules Sync (manual buttons only):</strong> Queries <code>github.com/omkarspace/stow</code> only when you press the button in Settings.</li>
+          <li><strong style="color:#fff;">App Update Check / Parser Rules Sync (manual buttons only):</strong> Queries <code>github.com/omkarspace/koi</code> only when you press the button in Settings.</li>
           <li><strong style="color:#fff;">This Website:</strong> Static HTML/CSS/JS hosted on GitHub Pages with zero cookies and zero analytics scripts.</li>
         </ul>
       </div>
@@ -127,8 +127,8 @@
   <footer class="site-footer">
     <div class="container">
       <div class="footer-bottom" style="border-top:none;padding-top:0;">
-        <span>STOW · 100% ON-DEVICE · MIT LICENSE</span>
-        <span><a href="../">Home</a> · <a href="../supported-sites/">Supported Sites</a> · <a href="../faq/">FAQ</a> · <a href="https://github.com/omkarspace/stow" target="_blank" rel="noopener">GitHub</a></span>
+        <span>KOI · 100% ON-DEVICE · MIT LICENSE</span>
+        <span><a href="../">Home</a> · <a href="../supported-sites/">Supported Sites</a> · <a href="../faq/">FAQ</a> · <a href="https://github.com/omkarspace/koi" target="_blank" rel="noopener">GitHub</a></span>
       </div>
     </div>
   </footer>

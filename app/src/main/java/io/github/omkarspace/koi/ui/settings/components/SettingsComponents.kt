@@ -54,9 +54,9 @@ fun SettingsToggleRow(
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = StowInkOnDark)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             Spacer(modifier = Modifier.height(2.dp))
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = StowInkMutedOnDark)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Switch(
             checked = checked,
@@ -85,7 +85,7 @@ fun <T> SettingsChipGroup(
         containerColor = StowPineElevated,
         labelColor = StowInkMutedOnDark
     )
-    Text(label, style = MaterialTheme.typography.bodySmall, color = StowInkMutedOnDark)
+    Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Spacer(modifier = Modifier.height(6.dp))
     Row(
         modifier = Modifier
@@ -121,7 +121,7 @@ fun SettingsDiagnosticsDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = StowPineDark,
-        title = { Text("Extraction log", style = MaterialTheme.typography.titleLarge, color = StowInkOnDark) },
+        title = { Text("Extraction log", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface) },
         text = {
             Column(
                 modifier = Modifier
@@ -130,10 +130,10 @@ fun SettingsDiagnosticsDialog(
                     .verticalScroll(rememberScrollState())
             ) {
                 if (logs.isEmpty()) {
-                    Text("No extraction activity recorded yet.", style = MaterialTheme.typography.bodySmall, color = StowInkMutedOnDark)
+                    Text("No extraction activity recorded yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
                     logs.forEach { line ->
-                        Text(line, style = MaterialTheme.typography.bodySmall, color = StowInkOnDark, modifier = Modifier.padding(vertical = 2.dp))
+                        Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(vertical = 2.dp))
                     }
                 }
             }
@@ -142,7 +142,7 @@ fun SettingsDiagnosticsDialog(
             Row {
                 if (logs.isNotEmpty()) {
                     TextButton(onClick = onCopy) {
-                        Text("COPY", color = StowInkOnDark, style = MaterialTheme.typography.labelSmall)
+                        Text("COPY", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelSmall)
                     }
                 }
                 TextButton(onClick = onDismiss) {
@@ -153,7 +153,7 @@ fun SettingsDiagnosticsDialog(
         dismissButton = {
             if (logs.isNotEmpty()) {
                 TextButton(onClick = onClear) {
-                    Text("CLEAR", color = StowInkMutedOnDark, style = MaterialTheme.typography.labelSmall)
+                    Text("CLEAR", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                 }
             }
         },
@@ -168,33 +168,33 @@ fun SettingsNetworkAuditDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = StowPineDark,
-        title = { Text("Network transparency", style = MaterialTheme.typography.titleLarge, color = StowInkOnDark) },
+        title = { Text("Network transparency", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "Koi includes ZERO analytics, ads, Firebase, or Play Services. By default, every URL connects directly from your device to the target platform with zero third-party proxy servers.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = StowInkOnDark
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = "• Media downloads: Direct from your device to the exact URL you paste or share (optional clipboard prefetch only when Auto-Detect is ON and Incognito is OFF). If you configure a custom Proxy URL, yt-dlp routes downloads through your proxy.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = StowInkMutedOnDark
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = "• Optional 3rd-party fallback (OFF by default): Only when you explicitly enable it in Privacy settings will TikTok photo slideshows or X fallbacks query tikwm.com or api.vxtwitter.com.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = StowInkMutedOnDark
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = "• yt-dlp engine updates: Checks GitHub Releases at most once every 24 hours (or when you tap Update) to keep YouTube/social extractors fresh.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = StowInkMutedOnDark
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "• Check App Update / Sync Rules (manual buttons only): Queries github.com/omkarspace/stow.",
+                    text = "• Check App Update / Sync Rules (manual buttons only): Queries github.com/omkarspace/koi.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = StowInkMutedOnDark
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         },
@@ -215,12 +215,12 @@ fun SettingsClearHistoryDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = StowPineDark,
-        title = { Text("Clear history?", style = MaterialTheme.typography.titleLarge, color = StowInkOnDark) },
+        title = { Text("Clear history?", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface) },
         text = {
             Text(
                 text = "This removes all download records from Koi. Files already saved in your device gallery will not be deleted.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = StowInkMutedOnDark
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         },
         confirmButton = {
@@ -235,7 +235,7 @@ fun SettingsClearHistoryDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("CANCEL", color = StowInkMutedOnDark, style = MaterialTheme.typography.labelSmall)
+                Text("CANCEL", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
             }
         },
         shape = RoundedCornerShape(22.dp)

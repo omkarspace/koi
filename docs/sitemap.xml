@@ -1,55 +1,55 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://omkarspace.github.io/stow/</loc>
+    <loc>https://omkarspace.github.io/koi/</loc>
     <lastmod>2026-12-05</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://omkarspace.github.io/stow/supported-sites/</loc>
+    <loc>https://omkarspace.github.io/koi/supported-sites/</loc>
     <lastmod>2026-12-05</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://omkarspace.github.io/stow/compare/</loc>
+    <loc>https://omkarspace.github.io/koi/compare/</loc>
     <lastmod>2026-12-05</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://omkarspace.github.io/stow/guides/youtube-4k-mkv-mp3/</loc>
+    <loc>https://omkarspace.github.io/koi/guides/youtube-4k-mkv-mp3/</loc>
     <lastmod>2026-12-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://omkarspace.github.io/stow/guides/instagram-carousel-highlights/</loc>
+    <loc>https://omkarspace.github.io/koi/guides/instagram-carousel-highlights/</loc>
     <lastmod>2026-12-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://omkarspace.github.io/stow/privacy/</loc>
+    <loc>https://omkarspace.github.io/koi/privacy/</loc>
     <lastmod>2026-12-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://omkarspace.github.io/stow/faq/</loc>
+    <loc>https://omkarspace.github.io/koi/faq/</loc>
     <lastmod>2026-12-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://omkarspace.github.io/stow/llms.txt</loc>
+    <loc>https://omkarspace.github.io/koi/llms.txt</loc>
     <lastmod>2026-12-05</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://omkarspace.github.io/stow/llms-full.txt</loc>
+    <loc>https://omkarspace.github.io/koi/llms-full.txt</loc>
     <lastmod>2026-12-05</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>

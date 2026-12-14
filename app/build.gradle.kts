@@ -14,23 +14,23 @@ android {
         applicationId = "io.github.omkarspace.koi"
         minSdk = 29
         targetSdk = 35
-        versionCode = 12
-        versionName = "4.0.1"
+        versionCode = 13
+        versionName = "4.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "GITHUB_OWNER", "\"omkarspace\"")
-        buildConfigField("String", "GITHUB_REPO", "\"stow\"")
+        buildConfigField("String", "GITHUB_REPO", "\"koi\"")
         buildConfigField("String", "GITHUB_API_BASE", "\"https://api.github.com\"")
         buildConfigField(
             "String",
             "REMOTE_CONFIG_PRIMARY_URL",
-            "\"https://raw.githubusercontent.com/omkarspace/stow/main/config/config.json\""
+            "\"https://raw.githubusercontent.com/omkarspace/koi/main/config/config.json\""
         )
         buildConfigField(
             "String",
             "REMOTE_CONFIG_FALLBACK_URL",
-            "\"https://omkarspace.github.io/stow/config/config.json\""
+            "\"https://omkarspace.github.io/koi/config/config.json\""
         )
     }
 

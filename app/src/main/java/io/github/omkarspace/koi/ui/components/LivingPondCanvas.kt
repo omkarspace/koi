@@ -1,6 +1,7 @@
 package io.github.omkarspace.koi.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -92,6 +93,8 @@ fun LivingPondCanvas(
     centerPrimaryLabel: String,
     centerSubLabel: String,
     onCenterTap: () -> Unit,
+    onSwipeUpToArchive: () -> Unit = {},
+    onSwipeLeftToCinema: () -> Unit = {},
     modifier: Modifier = Modifier,
     pondCenterYFraction: Float = 0.565f
 ) {
@@ -177,6 +180,33 @@ fun LivingPondCanvas(
     Box(
         modifier = modifier
             .fillMaxSize()
+            .pointerInput(Unit) {
+                var totalDx = 0f
+                var totalDy = 0f
+                var triggered = false
+                detectDragGestures(
+                    onDragStart = {
+                        totalDx = 0f
+                        totalDy = 0f
+                        triggered = false
+                    },
+                    onDrag = { _, dragAmount ->
+                        if (triggered) return@detectDragGestures
+                        totalDx += dragAmount.x
+                        totalDy += dragAmount.y
+                        val threshold = 95.dp.toPx()
+                        if (totalDy < -threshold && kotlin.math.abs(totalDy) > kotlin.math.abs(totalDx) * 1.25f) {
+                            triggered = true
+                            StowHaptics.tick(view)
+                            onSwipeUpToArchive()
+                        } else if (totalDx < -threshold && kotlin.math.abs(totalDx) > kotlin.math.abs(totalDy) * 1.25f) {
+                            triggered = true
+                            StowHaptics.tick(view)
+                            onSwipeLeftToCinema()
+                        }
+                    }
+                )
+            }
             .pointerInput(Unit) {
                 detectTapGestures { offset ->
                     val cx = size.width / 2f

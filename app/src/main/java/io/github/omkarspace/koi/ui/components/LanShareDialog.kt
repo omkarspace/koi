@@ -30,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -89,6 +90,8 @@ fun LanShareDialog(
     val isDark = LocalKoiDarkTheme.current
     var session by remember(item.id) { mutableStateOf<LanShareSession?>(null) }
     var errorMsg by remember(item.id) { mutableStateOf<String?>(null) }
+    val transferProgress by lanShareServer.transferProgress.collectAsState()
+    val isTransferring by lanShareServer.isTransferring.collectAsState()
 
     DisposableEffect(item.id) {
         val result = lanShareServer.start(item)
@@ -172,10 +175,16 @@ fun LanShareDialog(
                             }
                             .padding(horizontal = 6.dp, vertical = 4.dp)
                     )
+                    val liveLabel = when {
+                        transferProgress >= 0.999f -> "● DELIVERED ✓"
+                        isTransferring -> "● SENDING ${(transferProgress * 100).toInt()}%"
+                        session != null -> "● LAN LIVE"
+                        else -> "● STARTING"
+                    }
                     Text(
-                        text = if (session != null) "● LAN LIVE" else "● STARTING",
+                        text = liveLabel,
                         style = MaterialTheme.typography.labelLarge,
-                        color = accent
+                        color = if (transferProgress >= 0.999f) Color(0xFF34D399) else accent
                     )
                 }
 
@@ -185,6 +194,9 @@ fun LanShareDialog(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(32.dp),
                         color = ticketBg,
+                        border = if (transferProgress > 0.01f) {
+                            BorderStroke(2.2.dp, if (transferProgress >= 0.999f) Color(0xFF34D399) else accent)
+                        } else null,
                         shadowElevation = 24.dp
                     ) {
                         Column(
@@ -304,7 +316,25 @@ fun LanShareDialog(
                                         }
                                         .padding(horizontal = 10.dp, vertical = 4.dp)
                                 )
-                                Spacer(modifier = Modifier.height(2.dp))
+                                if (transferProgress > 0.01f) {
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(4.dp)
+                                            .clip(CircleShape)
+                                            .background(ticketInk.copy(alpha = 0.12f))
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth(transferProgress.coerceIn(0f, 1f))
+                                                .height(4.dp)
+                                                .clip(CircleShape)
+                                                .background(if (transferProgress >= 0.999f) Color(0xFF34D399) else accent)
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(6.dp))
                                 Text(
                                     text = "Tap address to copy · Scan on PC, Mac, iPhone, or TV · 0 Cloud",
                                     fontFamily = StowMonoFamily,

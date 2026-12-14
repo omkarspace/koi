@@ -282,6 +282,11 @@ fun HomeScreen(
                     }
                 }
             },
+            onSwipeUpToArchive = { onOpenLibrary() },
+            onSwipeLeftToCinema = {
+                val hasReels = libraryState.allItems.any { it.mediaType == "VIDEO" }
+                if (!isVaultLocked && hasReels) showStillCinema = true else onOpenLibrary()
+            },
             modifier = Modifier.fillMaxSize(),
             pondCenterYFraction = 0.56f
         )
@@ -1060,6 +1065,8 @@ fun HomeScreen(
             OfflineReelFeedDialog(
                 videos = reelItems,
                 initialIndex = 0,
+                onBeamQr = { item -> quickQrItem = item },
+                onPlayAudio = { item -> onPlayAudio(item) },
                 onDismiss = { showStillCinema = false }
             )
         } else {

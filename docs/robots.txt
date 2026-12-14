@@ -29,5 +29,5 @@ Allow: /
 User-agent: DuckAssistBot
 Allow: /
 
-Sitemap: https://omkarspace.github.io/stow/sitemap.xml
-# LLM Knowledge Base: https://omkarspace.github.io/stow/llms.txt
+Sitemap: https://omkarspace.github.io/koi/sitemap.xml
+# LLM Knowledge Base: https://omkarspace.github.io/koi/llms.txt

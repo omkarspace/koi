@@ -120,8 +120,11 @@ fun QueueScreen(
         result
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        StowTactileBackground()
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
 
         LazyColumn(
             modifier = Modifier

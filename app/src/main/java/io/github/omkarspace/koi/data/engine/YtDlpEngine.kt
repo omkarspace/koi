@@ -662,7 +662,12 @@ class YtDlpEngine(
                     addOption("--convert-subs", "srt")
                     val langSpec = if (prefs.subtitleLang.equals("all", ignoreCase = true)) "all" else "${prefs.subtitleLang}.*"
                     addOption("--sub-langs", langSpec)
-                } else if (allowSubtitlesAndChapters && !isIncognito && !format.isAudio && isYouTubeUrl(mediaInfo.sourceUrl)) {
+                } else if (allowSubtitlesAndChapters && !isIncognito &&
+                    (isYouTubeUrl(mediaInfo.sourceUrl) ||
+                        mediaInfo.sourceUrl.contains("tiktok.com", ignoreCase = true) ||
+                        mediaInfo.sourceUrl.contains("vimeo.com", ignoreCase = true) ||
+                        mediaInfo.sourceUrl.contains("instagram.com", ignoreCase = true))
+                ) {
                     // Offline Video Brain: fetch lightweight subtitles to index spoken words locally
                     addOption("--write-subs")
                     addOption("--write-auto-subs")

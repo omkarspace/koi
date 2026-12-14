@@ -3,6 +3,9 @@ package io.github.omkarspace.koi.util
 import android.content.Context
 import android.net.Uri
 import io.github.omkarspace.koi.data.local.DownloadedMediaEntity
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.Inet4Address
@@ -34,6 +37,10 @@ class LanShareServer(
     private var serverSocket: ServerSocket? = null
     private var executor: ExecutorService? = null
     private val running = AtomicBoolean(false)
+    private val _transferProgress = MutableStateFlow(0f)
+    val transferProgress: StateFlow<Float> = _transferProgress.asStateFlow()
+    private val _isTransferring = MutableStateFlow(false)
+    val isTransferring: StateFlow<Boolean> = _isTransferring.asStateFlow()
 
     companion object {
         fun findLocalWifiIpv4(): String? {
@@ -185,15 +192,26 @@ class LanShareServer(
                     headerBuilder.append("Connection: close\r\n\r\n")
                     out.write(headerBuilder.toString().toByteArray(Charsets.US_ASCII))
 
-                    context.contentResolver.openInputStream(uri)?.use { input ->
-                        val buffer = ByteArray(65_536)
-                        while (running.get()) {
-                            val read = input.read(buffer)
-                            if (read <= 0) break
-                            out.write(buffer, 0, read)
+                    _isTransferring.value = true
+                    _transferProgress.value = 0.02f
+                    var sentBytes = 0L
+                    val totalBytes = contentLength ?: item.fileSizeBytes.takeIf { it > 0L } ?: 1L
+                    try {
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            val buffer = ByteArray(65_536)
+                            while (running.get()) {
+                                val read = input.read(buffer)
+                                if (read <= 0) break
+                                out.write(buffer, 0, read)
+                                sentBytes += read
+                                _transferProgress.value = (sentBytes.toFloat() / totalBytes.toFloat()).coerceIn(0.02f, 1f)
+                            }
                         }
+                        out.flush()
+                        if (sentBytes > 0L) _transferProgress.value = 1f
+                    } finally {
+                        _isTransferring.value = false
                     }
-                    out.flush()
                 }
                 else -> {
                     val body = "404 Not Found".toByteArray(Charsets.US_ASCII)
@@ -214,6 +232,8 @@ class LanShareServer(
 
     fun stop() {
         running.set(false)
+        _isTransferring.value = false
+        _transferProgress.value = 0f
         runCatching { serverSocket?.close() }
         serverSocket = null
         runCatching { executor?.shutdownNow() }
