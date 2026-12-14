@@ -38,7 +38,7 @@
 
 <div align="center">
   <a href="https://omkarspace.github.io/koi/">
-    <img src="docs/assets/og-card.jpg" alt="Koi — Tactile Hardware Open-Source Android Video & Audio Downloader" width="100%" />
+    <img src="docs/assets/og-card.jpg" alt="Koi — Living Zen Pond Open-Source Android Media Archiver" width="100%" />
   </a>
 </div>
 
@@ -47,15 +47,15 @@
 ### App Screens
 
 <div align="center">
-  <img src="docs/assets/producthunt/02-quality-deck-1270x760.png" alt="Koi Thumb-First Dropzone and Visual Quality Deck — 4K HDR MKV, 1080p MP4, MP3 320k, FLAC, Clip Trim, Subtitles" width="100%" />
-  <p><em><strong>Thumb-First Dropzone &amp; Visual Quality Deck</strong> — Clipboard link detection, quick format chips, native 4K HDR MKV / 1080p MP4 / MP3 320k / FLAC selection, clip trim, subtitles, and SponsorBlock.</em></p>
+  <img src="docs/assets/producthunt/02-quality-deck-1270x760.png" alt="Koi Living Zen Pond with Yin-Yang Orbit loader and Washi Light Tactile Rotary Catch Deck" width="100%" />
+  <p><em><strong>Living Zen Pond &amp; Tactile Rotary Catch Deck</strong> — Twin equal-size Origami Koi paint your live catch progress in a Yin-Yang orbit, paired with a Leica-inspired rotary format dial and organic M3E Share-Ready FFmpeg presets (Discord &lt;10MB, 5s GIF, Clean Strip) in Obsidian Dark &amp; Washi Ceramic Light.</em></p>
 </div>
 
 <br />
 
 <div align="center">
-  <img src="docs/assets/producthunt/03-stacks-vault-1270x760.png" alt="Koi Activity Stacks Queue and Biometric Media Vault with Docked Audio Mini-Player" width="100%" />
-  <p><em><strong>Activity Stacks Queue &amp; Media Vault</strong> — Live throughput telemetry, grouped carousel/highlight stacks, full-bleed masonry Media Vault, docked audio mini-player, and biometric vault lock.</em></p>
+  <img src="docs/assets/producthunt/03-stacks-vault-1270x760.png" alt="Koi MUBI 3:4 Editorial Poster Archive, Zero-Chrome Still Cinema, and Ceramic Boarding-Pass Wi-Fi QR Coaster" width="100%" />
+  <p><em><strong>MUBI Poster Archive, Still Cinema &amp; Local Wi-Fi QR Pass</strong> — Expanding 3:4 editorial poster fan, spoken-word transcript search with exact timestamp jump, spinning-disc podcast puck, zero-algorithm Still Cinema, and live-progress 128-bit local Wi-Fi transfer to any PC.</em></p>
 </div>
 
 *Designed with an **Obsidian Pond** (`#0D0C0B` / `#191716` / `#FF5E3A` molten coral) & **Washi Ceramic** (`#F6F1EA` / `#EDE5DC`) spatial identity + Material You Dynamic Color using bundled offline editorial serif, **Space Grotesk**, **Plus Jakarta Sans**, and **JetBrains Mono** typography.*
