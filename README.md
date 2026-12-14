@@ -14,7 +14,7 @@
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/omkarspace/koi/badge?style=for-the-badge)](https://scorecard.dev/viewer/?uri=github.com/omkarspace/koi)
 [![License: MIT](https://img.shields.io/github/license/omkarspace/koi?style=for-the-badge&color=F6F1EA&labelColor=0D0C0B)](LICENSE)
 [![Downloads](https://img.shields.io/github/downloads/omkarspace/koi/total?style=for-the-badge&color=FF5E3A&labelColor=0D0C0B)](https://github.com/omkarspace/koi/releases)
-[![Android API](https://img.shields.io/badge/Android-10--15%20(API%2029--35)-F6F1EA&labelColor=0D0C0B)](https://github.com/omkarspace/koi/releases/latest)
+[![Android API](https://img.shields.io/badge/Android-10--15%20(API%2029--35)-F6F1EA?style=for-the-badge&labelColor=0D0C0B)](https://github.com/omkarspace/koi/releases/latest)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0%20%2B%20Compose-FF5E3A?style=for-the-badge&labelColor=0D0C0B)](https://kotlinlang.org)
 
 <br /><br />
@@ -30,7 +30,7 @@
 ---
 
 > **TL;DR — Why Koi?**
-> **Koi** (formerly *Koi*) is a free, MIT open-source Android media archiver built with **Kotlin** and **Jetpack Compose**. Featuring an **Obsidian Pond Dark** & **Washi Ceramic Light** spatial interface — complete with a live interactive **Living Zen Pond**, **Yin-Yang Orbit** wake-painted loader, **Leica-inspired Rotary Catch Deck**, **MUBI 3:4 Editorial Poster Vault**, **Spoken Transcript Brain**, **Zero-Chrome Still Cinema**, **Spinning-Disc Podcast Puck**, and a **Ceramic Boarding-Pass Wi-Fi QR Coaster** — Koi pairs on-device **`yt-dlp` Nightly + QuickJS + `FFmpeg` + `Aria2c`** (1,000+ sites, full playlists, Proxy/Tor) with **native multi-slide extractors** (Instagram Carousels & Story Highlights, Reddit Galleries, Bluesky, Imgur & Full-Res Pinterest).
+> **Koi** (formerly *Stow*) is a free, MIT open-source Android media archiver built with **Kotlin** and **Jetpack Compose**. Featuring an **Obsidian Pond Dark** & **Washi Ceramic Light** spatial interface — complete with a live interactive **Living Zen Pond**, **Yin-Yang Orbit** wake-painted loader, **Leica-inspired Rotary Catch Deck**, **MUBI 3:4 Editorial Poster Vault**, **Spoken Transcript Brain**, **Zero-Chrome Still Cinema**, **Spinning-Disc Podcast Puck**, and a **Ceramic Boarding-Pass Wi-Fi QR Coaster** — Koi pairs on-device **`yt-dlp` Nightly + QuickJS + `FFmpeg` + `Aria2c`** (1,000+ sites, full playlists, Proxy/Tor) with **native multi-slide extractors** (Instagram Carousels & Story Highlights, Reddit Galleries, Bluesky, Imgur & Full-Res Pinterest).
 
 ---
 
