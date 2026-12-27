@@ -90,7 +90,17 @@ class HomeViewModel(
         if (YtDlpEngine.isPlaylistUrl(url)) return
         val parsed = validateUrlUseCase(url).getOrNull()
         // Only prefetch yt-dlp links (fast native APIs already resolve in ~200ms on demand)
-        if (parsed != null && (parsed.kind == UrlKind.HIGHLIGHT || (parsed.platform == Platform.INSTAGRAM && parsed.kind == UrlKind.POST))) {
+        if (parsed != null && (
+                parsed.kind == UrlKind.HIGHLIGHT ||
+                    parsed.kind == UrlKind.STORY ||
+                    (parsed.platform == Platform.INSTAGRAM && parsed.kind == UrlKind.POST) ||
+                    parsed.platform == Platform.REDDIT ||
+                    parsed.platform == Platform.X_TWITTER ||
+                    parsed.platform == Platform.PINTEREST ||
+                    parsed.platform == Platform.BLUESKY ||
+                    parsed.platform == Platform.IMGUR
+                )
+        ) {
             return
         }
         prefetchJob?.cancel()
@@ -151,7 +161,9 @@ class HomeViewModel(
             if (infoResult.isSuccess) {
                 val info = infoResult.getOrThrow()
                 val chosen = if (mode == "AUDIO_MP3") {
-                    info.audioFormats.firstOrNull { it.audioExt == "mp3" } ?: info.audioFormats.first()
+                    info.audioFormats.firstOrNull { it.audioExt == "mp3" }
+                        ?: info.audioFormats.firstOrNull()
+                        ?: YtDlpEngine.pickPreferredFormat(info, "DATA_SAVER")
                 } else {
                     YtDlpEngine.pickPreferredFormat(info, "DATA_SAVER")
                 }
@@ -210,8 +222,12 @@ class HomeViewModel(
 
                 // 1. Instagram Highlights (/stories/highlights/<id>/ or /s/<base64>):
                 // Extract ALL photo + video slides via Instagram API first, then fallback to yt-dlp playlist
-                if (parsedPreCheck != null && parsedPreCheck.platform == Platform.INSTAGRAM && parsedPreCheck.kind == UrlKind.HIGHLIGHT) {
-                    _uiState.update { it.copy(extractionStatus = "Fetching Instagram Highlight slides...") }
+                if (parsedPreCheck != null && parsedPreCheck.platform == Platform.INSTAGRAM &&
+                    (parsedPreCheck.kind == UrlKind.HIGHLIGHT || parsedPreCheck.kind == UrlKind.STORY)
+                ) {
+                    val isStory = parsedPreCheck.kind == UrlKind.STORY
+                    val label = if (isStory) "Story" else "Highlight"
+                    _uiState.update { it.copy(extractionStatus = "Fetching Instagram $label slides...") }
                     val highlightRes = extractMediaUseCase(parsedPreCheck)
                     if (highlightRes.isSuccess) {
                         val slides = highlightRes.getOrThrow()
@@ -227,8 +243,8 @@ class HomeViewModel(
                             return@launch
                         }
                     }
-                    // Fallback: try yt-dlp playlist mode on normalized canonical Highlight URL
-                    _uiState.update { it.copy(extractionStatus = "Trying yt-dlp for Highlight...") }
+                    // Fallback: try yt-dlp playlist mode on normalized canonical URL
+                    _uiState.update { it.copy(extractionStatus = "Trying yt-dlp for $label...") }
                     val playlistRes = ytDlpEngine.fetchPlaylistInfo(parsedPreCheck.canonicalUrl)
                     if (playlistRes.isSuccess && playlistRes.getOrThrow().entries.isNotEmpty()) {
                         _uiState.update {
@@ -242,7 +258,7 @@ class HomeViewModel(
                     }
                     val err = AppErrorMapper.fromThrowable(
                         highlightRes.exceptionOrNull() ?: playlistRes.exceptionOrNull(),
-                        "Instagram Highlights require login cookies in Settings"
+                        "Instagram ${label}s require login cookies in Settings"
                     )
                     _uiState.update { it.copy(isExtracting = false, extractionStatus = null, error = err) }
                     return@launch
@@ -354,10 +370,10 @@ class HomeViewModel(
             val semaphore = Semaphore(permits = 3)
             _uiState.update { it.copy(extractionStatus = "Resolving ${urls.size} links in parallel...") }
             val results = coroutineScope {
-                urls.map { batchUrl ->
+                urls.mapIndexed { idx, batchUrl ->
                     async {
                         semaphore.withPermit {
-                            val pid = "stow_batch_${batchUrl.hashCode()}"
+                            val pid = "stow_batch_${idx}_${java.util.UUID.randomUUID()}"
                             activeBatchProcessIds.add(pid)
                             try {
                                 val infoResult = ytDlpEngine.fetchMediaInfo(batchUrl, processId = pid)
@@ -643,6 +659,24 @@ class HomeViewModel(
 
     fun dismissDuplicatePrompt() {
         _uiState.update { it.copy(showDuplicatePrompt = false) }
+    }
+
+    fun dismissExtractedCandidates() {
+        _uiState.update {
+            it.copy(
+                extractedCandidates = emptyList(),
+                selectedIndices = emptySet(),
+                downloadProgressMap = emptyMap(),
+                inputUrl = ""
+            )
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        ytDlpEngine.cancelFetch()
+        activeBatchProcessIds.forEach { ytDlpEngine.cancelProcess(it) }
+        activeBatchProcessIds.clear()
     }
 
     fun dismissError() {

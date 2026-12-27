@@ -82,8 +82,9 @@ interface DownloadedMediaDao {
         val prev = findExistingByType(entity.shortcode, entity.slideIndex, entity.mediaType)
         val merged = if (prev != null) {
             entity.copy(
+                id = prev.id,
                 isFavorite = entity.isFavorite || prev.isFavorite,
-                tag = entity.tag.ifBlank { prev.tag },
+                tag = prev.tag.ifBlank { entity.tag },
                 transcriptText = entity.transcriptText.ifBlank { prev.transcriptText },
                 transcriptCuesJson = entity.transcriptCuesJson.ifBlank { prev.transcriptCuesJson },
                 lastPositionMs = if (entity.lastPositionMs > 0L) entity.lastPositionMs else prev.lastPositionMs

@@ -14,10 +14,12 @@ import io.github.omkarspace.koi.domain.model.DownloadProgress
 import io.github.omkarspace.koi.domain.model.MediaCandidate
 import io.github.omkarspace.koi.domain.model.MediaType
 import io.github.omkarspace.koi.domain.model.ParsedUrl
+import io.github.omkarspace.koi.domain.model.UrlKind
 import io.github.omkarspace.koi.domain.repository.MediaRepository
 import io.github.omkarspace.koi.domain.repository.UserPrefsRepository
 import io.github.omkarspace.koi.domain.usecase.ValidateUrlUseCase
 import io.github.omkarspace.koi.util.NotificationHelper
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -41,12 +43,16 @@ class MediaRepositoryImpl(
 ) : MediaRepository {
 
     override suspend fun extractMedia(parsedUrl: ParsedUrl): Result<List<MediaCandidate>> {
-        val resolvedUrl = if (parsedUrl.rawUrl.contains("/share/", ignoreCase = true) ||
-            parsedUrl.rawUrl.contains("/s/", ignoreCase = true) ||
-            parsedUrl.rawUrl.contains("pin.it/", ignoreCase = true) ||
-            parsedUrl.rawUrl.contains("vm.tiktok.com/", ignoreCase = true) ||
-            parsedUrl.rawUrl.contains("vt.tiktok.com/", ignoreCase = true)
-        ) {
+        val needsRedirect = parsedUrl.kind != UrlKind.HIGHLIGHT &&
+            parsedUrl.kind != UrlKind.STORY && (
+            parsedUrl.rawUrl.contains("/share/", ignoreCase = true) ||
+                parsedUrl.rawUrl.contains("/s/", ignoreCase = true) ||
+                parsedUrl.rawUrl.contains("pin.it/", ignoreCase = true) ||
+                parsedUrl.rawUrl.contains("vm.tiktok.com/", ignoreCase = true) ||
+                parsedUrl.rawUrl.contains("vt.tiktok.com/", ignoreCase = true) ||
+                parsedUrl.rawUrl.contains("tiktok.com/t/", ignoreCase = true)
+            )
+        val resolvedUrl = if (needsRedirect) {
             resolveRedirect(parsedUrl)
         } else {
             parsedUrl
@@ -74,6 +80,8 @@ class MediaRepositoryImpl(
                     parsedUrl
                 }
             }
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (_: Exception) {
             parsedUrl
         }

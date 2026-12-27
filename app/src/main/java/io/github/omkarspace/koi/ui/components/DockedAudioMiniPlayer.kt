@@ -37,14 +37,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -189,12 +194,22 @@ fun DockedAudioMiniPlayer(
                         overflow = TextOverflow.Ellipsis
                     )
                     Spacer(modifier = Modifier.height(4.dp))
-                    TwelveBarTapeWaveform(
-                        isPlaying = state.isPlaying,
-                        progress = progress,
-                        accent = accent,
-                        muted = muted
-                    )
+                    if (!state.errorMessage.isNullOrBlank()) {
+                        Text(
+                            text = state.errorMessage,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            color = MaterialTheme.colorScheme.error,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    } else {
+                        TwelveBarTapeWaveform(
+                            isPlaying = state.isPlaying,
+                            progress = progress,
+                            accent = accent,
+                            muted = muted
+                        )
+                    }
                 }
 
                 Surface(
@@ -244,15 +259,21 @@ private fun PuckMiniBtn(label: String, bg: Color, rim: Color, fg: Color, onClick
 
 @Composable
 private fun ConicSpinningDisc(isPlaying: Boolean, accent: Color, holeColor: Color) {
-    val deg = if (isPlaying) {
-        val tr = rememberInfiniteTransition(label = "conic_spin")
-        tr.animateFloat(
-            initialValue = 0f,
-            targetValue = 360f,
-            animationSpec = infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Restart),
-            label = "deg"
-        ).value
-    } else 0f
+    var deg by remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(isPlaying) {
+        if (!isPlaying) return@LaunchedEffect
+        var lastNanos = 0L
+        while (true) {
+            withFrameNanos { nowNanos ->
+                if (lastNanos != 0L) {
+                    val dtSec = ((nowNanos - lastNanos) / 1_000_000_000f).coerceIn(0f, 0.1f)
+                    deg = (deg + dtSec * 40f) % 360f
+                }
+                lastNanos = nowNanos
+            }
+        }
+    }
 
     Canvas(modifier = Modifier.size(38.dp)) {
         val c = Offset(size.width / 2f, size.height / 2f)
@@ -271,6 +292,8 @@ private fun ConicSpinningDisc(isPlaying: Boolean, accent: Color, holeColor: Colo
     }
 }
 
+private val WAVEFORM_BASE_HEIGHTS = floatArrayOf(0.4f, 0.9f, 0.6f, 1.0f, 0.5f, 0.85f, 0.45f, 0.75f, 0.6f, 0.95f, 0.5f, 0.7f)
+
 @Composable
 private fun TwelveBarTapeWaveform(
     isPlaying: Boolean,
@@ -278,33 +301,46 @@ private fun TwelveBarTapeWaveform(
     accent: Color,
     muted: Color
 ) {
-    val baseHeights = remember { listOf(0.4f, 0.9f, 0.6f, 1.0f, 0.5f, 0.85f, 0.45f, 0.75f, 0.6f, 0.95f, 0.5f, 0.7f) }
-    val pulse = if (isPlaying) {
+    val pulseState = if (isPlaying) {
         val tr = rememberInfiniteTransition(label = "wave12")
         tr.animateFloat(
             initialValue = 0f,
             targetValue = 6.283f,
             animationSpec = infiniteRepeatable(tween(1100, easing = LinearEasing), RepeatMode.Restart),
             label = "ph"
-        ).value
-    } else 0f
+        )
+    } else {
+        null
+    }
 
-    val litCount = (progress * baseHeights.size).toInt().coerceIn(1, baseHeights.size)
+    val barCount = WAVEFORM_BASE_HEIGHTS.size
+    val barWidthDp = 3.dp
+    val gapDp = 3.dp
+    val totalWidth = (barWidthDp * barCount) + (gapDp * (barCount - 1))
+    val litCount = (progress * barCount).toInt().coerceIn(1, barCount)
 
-    Row(
-        modifier = Modifier.height(13.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-        verticalAlignment = Alignment.CenterVertically
+    Canvas(
+        modifier = Modifier
+            .width(totalWidth)
+            .height(13.dp)
     ) {
-        baseHeights.forEachIndexed { idx, base ->
+        val pulse = pulseState?.value ?: 0f
+        val barW = barWidthDp.toPx()
+        val gap = gapDp.toPx()
+        val maxH = size.height
+        val radius = CornerRadius(barW / 2f, barW / 2f)
+        val unplayedColor = muted.copy(alpha = 0.35f)
+
+        for (idx in 0 until barCount) {
+            val base = WAVEFORM_BASE_HEIGHTS[idx]
             val mod = if (isPlaying) (0.55f + 0.45f * kotlin.math.sin(pulse + idx * 0.7f)) else 1f
-            val h = (13f * base * mod).coerceIn(3f, 13f).dp
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .height(h)
-                    .clip(CircleShape)
-                    .background(if (idx < litCount) accent else muted.copy(alpha = 0.35f))
+            val h = (maxH * base * mod).coerceIn(3.dp.toPx(), maxH)
+            val top = (maxH - h) / 2f
+            drawRoundRect(
+                color = if (idx < litCount) accent else unplayedColor,
+                topLeft = Offset(idx * (barW + gap), top),
+                size = Size(barW, h),
+                cornerRadius = radius
             )
         }
     }

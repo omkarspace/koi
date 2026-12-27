@@ -193,8 +193,11 @@ fun HomeErrorCard(
                 TextButton(onClick = onUpdateYtDlp) {
                     Text("UPDATE YT-DLP", color = StowVermilion, style = MaterialTheme.typography.labelSmall)
                 }
-            } else if (error is AppError.CookiesRequired ||
-                error is AppError.WifiOnlyBlocked ||
+            } else if (error is AppError.CookiesRequired) {
+                TextButton(onClick = onOpenSettings) {
+                    Text("SIGN IN TO UNLOCK", color = StowVermilion, style = MaterialTheme.typography.labelSmall)
+                }
+            } else if (error is AppError.WifiOnlyBlocked ||
                 error is AppError.ChargingOnlyBlocked ||
                 error is AppError.PrivateAccountNotSupported
             ) {

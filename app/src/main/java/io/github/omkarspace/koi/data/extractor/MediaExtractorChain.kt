@@ -59,7 +59,8 @@ class MediaExtractorChain(
                 if (error is AppError.PrivateAccountNotSupported ||
                     error is AppError.CookiesRequired ||
                     error is AppError.PostNotFound ||
-                    error is AppError.NetworkRateLimited
+                    error is AppError.NetworkRateLimited ||
+                    error is AppError.NoInternet
                 ) {
                     return Result.failure(CustomThrowable(error))
                 }

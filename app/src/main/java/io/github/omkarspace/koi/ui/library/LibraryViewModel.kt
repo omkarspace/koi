@@ -240,8 +240,13 @@ class LibraryViewModel(
         }
     }
 
+    fun getSelectedItems(): List<DownloadedMediaEntity> {
+        val selectedIds = uiState.value.selectedIds
+        return uiState.value.allItems.filter { selectedIds.contains(it.id) }
+    }
+
     fun deleteSelected() {
-        val selected = uiState.value.items.filter { uiState.value.selectedIds.contains(it.id) }
+        val selected = getSelectedItems()
         if (selected.isEmpty()) return
         viewModelScope.launch {
             libraryRepository.deleteMultiple(selected)

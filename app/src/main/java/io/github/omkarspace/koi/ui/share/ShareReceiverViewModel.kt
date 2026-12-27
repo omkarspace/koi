@@ -59,8 +59,11 @@ class ShareReceiverViewModel(
             val instantSave = userPrefsRepository.instantShareSave.first()
             val parsedPreCheck = validateUrlUseCase(url).getOrNull()
 
-            // 1. Instagram Highlights: extract ALL photo + video slides first
-            if (parsedPreCheck != null && parsedPreCheck.platform == Platform.INSTAGRAM && parsedPreCheck.kind == UrlKind.HIGHLIGHT) {
+            // 1. Instagram Highlights & Stories: extract ALL photo + video slides first (requires cookies)
+            if (parsedPreCheck != null && parsedPreCheck.platform == Platform.INSTAGRAM &&
+                (parsedPreCheck.kind == UrlKind.HIGHLIGHT || parsedPreCheck.kind == UrlKind.STORY)
+            ) {
+                val label = if (parsedPreCheck.kind == UrlKind.STORY) "Stories" else "Highlights"
                 val highlightRes = extractMediaUseCase(parsedPreCheck)
                 if (highlightRes.isSuccess) {
                     val candidates = highlightRes.getOrThrow()
@@ -76,7 +79,7 @@ class ShareReceiverViewModel(
                         return@launch
                     }
                 }
-                val err = AppErrorMapper.fromThrowable(highlightRes.exceptionOrNull(), "Instagram Highlights require login cookies in Settings")
+                val err = AppErrorMapper.fromThrowable(highlightRes.exceptionOrNull(), "Instagram $label require login cookies in Settings")
                 _uiState.value = ShareSheetUiState.Error(err)
                 return@launch
             }
@@ -88,7 +91,9 @@ class ShareReceiverViewModel(
                     (parsedPreCheck.platform == Platform.TIKTOK && parsedPreCheck.kind == UrlKind.POST) ||
                     parsedPreCheck.platform == Platform.REDDIT ||
                     parsedPreCheck.platform == Platform.X_TWITTER ||
-                    parsedPreCheck.platform == Platform.PINTEREST
+                    parsedPreCheck.platform == Platform.PINTEREST ||
+                    parsedPreCheck.platform == Platform.BLUESKY ||
+                    parsedPreCheck.platform == Platform.IMGUR
                 )
             if (shouldTryFastNativeFirst && parsedPreCheck != null) {
                 val fastRes = extractMediaUseCase(parsedPreCheck)

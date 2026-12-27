@@ -130,8 +130,8 @@ fun SettingsScreen(
         unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
         focusedBorderColor = StowLavender,
         unfocusedBorderColor = StowPineMuted,
-        focusedContainerColor = StowPineElevated,
-        unfocusedContainerColor = StowPineElevated
+        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant
     )
 
     LaunchedEffect(state.isUpdatingYtDlp) {
@@ -493,7 +493,13 @@ fun SettingsScreen(
                 title = "Biometric vault lock",
                 subtitle = "Require fingerprint, face, or PIN to open Library (auto-locks in background)",
                 checked = state.vaultLockEnabled,
-                onCheckedChange = viewModel::setVaultLockEnabled
+                onCheckedChange = { enabled ->
+                    if (!enabled && isVaultLocked) {
+                        onUnlockVault { viewModel.setVaultLockEnabled(false) }
+                    } else {
+                        viewModel.setVaultLockEnabled(enabled)
+                    }
+                }
             )
 
             SettingsDivider()

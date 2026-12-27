@@ -42,8 +42,17 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import okhttp3.ConnectionPool
+import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
+import java.io.IOException
+import java.net.InetSocketAddress
+import java.net.Proxy
+import java.net.ProxySelector
+import java.net.SocketAddress
+import java.net.URI
 import java.util.concurrent.TimeUnit
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "stow_prefs")
@@ -80,8 +89,53 @@ class AppContainer(private val context: Context) {
         }
     }
 
+    @Volatile
+    private var cachedProxyUrl: String = ""
+
+    private val proxySelector: ProxySelector = object : ProxySelector() {
+        override fun select(uri: URI?): List<Proxy> {
+            val raw = cachedProxyUrl.trim()
+            if (raw.isEmpty()) return listOf(Proxy.NO_PROXY)
+            return listOf(parseProxy(raw))
+        }
+
+        override fun connectFailed(uri: URI?, sa: SocketAddress?, ioe: IOException?) {
+            ExtractionLogger.log("PROXY", "Connect failed for ${uri?.host}: ${ioe?.message}")
+        }
+    }
+
+    private fun parseProxy(rawUrl: String): Proxy {
+        return try {
+            val uri = URI(rawUrl)
+            val scheme = uri.scheme?.lowercase() ?: return Proxy.NO_PROXY
+            val host = uri.host ?: return Proxy.NO_PROXY
+            val port = uri.port
+            if (port !in 1..65535) return Proxy.NO_PROXY
+            val type = when (scheme) {
+                "http", "https" -> Proxy.Type.HTTP
+                "socks", "socks4", "socks5" -> Proxy.Type.SOCKS
+                else -> return Proxy.NO_PROXY
+            }
+            Proxy(type, InetSocketAddress.createUnresolved(host, port))
+        } catch (_: Exception) {
+            Proxy.NO_PROXY
+        }
+    }
+
     val okHttpClient: OkHttpClient by lazy {
+        applicationScope.launch {
+            userPrefsRepository.proxyUrl.collect { url ->
+                cachedProxyUrl = url
+            }
+        }
+        val dispatcher = Dispatcher().apply {
+            maxRequests = 32
+            maxRequestsPerHost = 10
+        }
         OkHttpClient.Builder()
+            .dispatcher(dispatcher)
+            .connectionPool(ConnectionPool(10, 5, TimeUnit.MINUTES))
+            .proxySelector(proxySelector)
             .connectTimeout(AppConfig.HTTP_CONNECT_TIMEOUT_SEC, TimeUnit.SECONDS)
             .readTimeout(AppConfig.HTTP_READ_TIMEOUT_SEC, TimeUnit.SECONDS)
             .build()

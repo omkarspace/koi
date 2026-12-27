@@ -78,11 +78,14 @@ object TranscriptParser {
                 flushCue()
                 continue
             }
-            if (trimmed.equals("WEBVTT", ignoreCase = true) ||
-                trimmed.startsWith("Kind:", ignoreCase = true) ||
-                trimmed.startsWith("Language:", ignoreCase = true) ||
-                trimmed.startsWith("NOTE", ignoreCase = true) ||
-                trimmed.all { it.isDigit() }
+            if (currentStartSec == null && (
+                    trimmed.equals("WEBVTT", ignoreCase = true) ||
+                        trimmed.startsWith("Kind:", ignoreCase = true) ||
+                        trimmed.startsWith("Language:", ignoreCase = true) ||
+                        trimmed.equals("NOTE", ignoreCase = true) ||
+                        trimmed.startsWith("NOTE ", ignoreCase = true) ||
+                        trimmed.all { it.isDigit() }
+                    )
             ) {
                 continue
             }

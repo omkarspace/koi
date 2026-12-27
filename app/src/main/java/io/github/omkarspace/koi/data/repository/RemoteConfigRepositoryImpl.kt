@@ -11,6 +11,7 @@ import io.github.omkarspace.koi.data.remote.api.ApiResult
 import io.github.omkarspace.koi.data.remote.api.RemoteConfigApi
 import io.github.omkarspace.koi.data.remote.dto.ParserConfigDto
 import io.github.omkarspace.koi.domain.repository.RemoteConfigRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -102,6 +103,8 @@ class RemoteConfigRepositoryImpl(
                 is ApiResult.NetworkError -> Result.failure(result.cause)
                 is ApiResult.ParseError -> Result.failure(result.cause)
             }
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (e: Exception) {
             Result.failure(e)
         }

@@ -19,6 +19,10 @@ class ValidateUrlUseCase {
         "^https?://(?:www\\.|m\\.)?(?:instagram\\.com|instagr\\.am)/s/([A-Za-z0-9_=-]{8,80})(?:/|\\?|$).*",
         Pattern.CASE_INSENSITIVE
     )
+    private val igStoryPattern = Pattern.compile(
+        "^https?://(?:www\\.|m\\.)?(?:instagram\\.com|instagr\\.am)/stories/([A-Za-z0-9._]{1,30})(?:/([0-9]{5,30}))?(?:/|\\?|$).*",
+        Pattern.CASE_INSENSITIVE
+    )
     private val storiesPattern = Pattern.compile(
         "^https?://(www\\.|m\\.)?(instagram\\.com|instagr\\.am)/stories/.*",
         Pattern.CASE_INSENSITIVE
@@ -48,11 +52,11 @@ class ValidateUrlUseCase {
         Pattern.CASE_INSENSITIVE
     )
     private val pinterestPattern = Pattern.compile(
-        "^https?://(?:www\\.|[a-z]{2}\\.)?(?:pinterest\\.[a-z.]+/pin/([0-9A-Za-z_-]+)|pin\\.it/([0-9A-Za-z_-]+))(?:/|\\?|$).*",
+        "^https?://(?:www\\.|[a-z]{2}\\.)?(?:pinterest\\.(?:com|co\\.uk|ca|com\\.au|de|fr|es|it|jp|kr|pt|com\\.mx|com\\.br|nl|se|no|dk|fi|at|ch|ie|nz|ru|pl|ph|in|cl|ar|co|pe|hu|cz|sk|ro|gr|tr|za|sg|my|id|th|vn)/pin/([0-9A-Za-z_-]+)|pin\\.it/([0-9A-Za-z_-]+))(?:/|\\?|$).*",
         Pattern.CASE_INSENSITIVE
     )
     private val tiktokPattern = Pattern.compile(
-        "^https?://(?:www\\.|m\\.|vm\\.|vt\\.)?tiktok\\.com/(?:@([A-Za-z0-9._]+)/(?:video|photo)/([0-9]+)|([A-Za-z0-9_-]{6,20}))(?:/|\\?|$).*",
+        "^https?://(?:www\\.|m\\.|vm\\.|vt\\.)?tiktok\\.com/(?:@([A-Za-z0-9._]+)/(?:video|photo)/([0-9]+)|t/([A-Za-z0-9_-]{6,20})|([A-Za-z0-9_-]{6,20}))(?:/|\\?|$).*",
         Pattern.CASE_INSENSITIVE
     )
     private val youtubeShortsPattern = Pattern.compile(
@@ -112,6 +116,28 @@ class ValidateUrlUseCase {
                         canonicalUrl = "https://www.instagram.com/stories/highlights/$highlightId/",
                         shortcode = highlightId,
                         kind = UrlKind.HIGHLIGHT,
+                        platform = Platform.INSTAGRAM
+                    )
+                )
+            }
+        }
+
+        val igStoryMatcher = igStoryPattern.matcher(rawUrl)
+        if (igStoryMatcher.matches()) {
+            val username = igStoryMatcher.group(1).orEmpty()
+            val storyId = igStoryMatcher.group(2)?.takeIf { it.isNotBlank() }
+            if (username.isNotBlank() && !username.equals("highlights", ignoreCase = true)) {
+                val canonical = if (storyId != null) {
+                    "https://www.instagram.com/stories/$username/$storyId/"
+                } else {
+                    "https://www.instagram.com/stories/$username/"
+                }
+                return Result.success(
+                    ParsedUrl(
+                        rawUrl = rawUrl,
+                        canonicalUrl = canonical,
+                        shortcode = storyId ?: username,
+                        kind = UrlKind.STORY,
                         platform = Platform.INSTAGRAM
                     )
                 )
@@ -234,7 +260,7 @@ class ValidateUrlUseCase {
             return Result.success(
                 ParsedUrl(
                     rawUrl = rawUrl,
-                    canonicalUrl = rawUrl.substringBefore("?"),
+                    canonicalUrl = rawUrl.substringBefore("?").replaceFirst(Regex("^http://", RegexOption.IGNORE_CASE), "https://"),
                     shortcode = pinId,
                     kind = UrlKind.POST,
                     platform = Platform.PINTEREST
@@ -242,16 +268,16 @@ class ValidateUrlUseCase {
             )
         }
 
-        // 7. TikTok (videos, shortlinks, and photo slideshows)
+        // 7. TikTok (videos, shortlinks, /t/ share links, and photo slideshows)
         val tiktokMatcher = tiktokPattern.matcher(rawUrl)
         if (tiktokMatcher.matches()) {
-            val videoId = tiktokMatcher.group(2) ?: tiktokMatcher.group(3)
+            val videoId = tiktokMatcher.group(2) ?: tiktokMatcher.group(3) ?: tiktokMatcher.group(4)
                 ?: return Result.failure(CustomThrowable(AppError.InvalidUrl))
             val isPhotoSlideshow = rawUrl.contains("/photo/", ignoreCase = true)
             return Result.success(
                 ParsedUrl(
                     rawUrl = rawUrl,
-                    canonicalUrl = rawUrl.substringBefore("?"),
+                    canonicalUrl = rawUrl.substringBefore("?").replaceFirst(Regex("^http://", RegexOption.IGNORE_CASE), "https://"),
                     shortcode = videoId,
                     kind = if (isPhotoSlideshow) UrlKind.POST else UrlKind.REEL,
                     platform = Platform.TIKTOK
@@ -305,7 +331,7 @@ class ValidateUrlUseCase {
             return Result.success(
                 ParsedUrl(
                     rawUrl = rawUrl,
-                    canonicalUrl = rawUrl.substringBefore("?"),
+                    canonicalUrl = rawUrl.substringBefore("?").replaceFirst(Regex("^http://", RegexOption.IGNORE_CASE), "https://"),
                     shortcode = albumId,
                     kind = UrlKind.POST,
                     platform = Platform.IMGUR

@@ -534,6 +534,7 @@ class SettingsViewModel(
     }
 
     fun updateYtDlpEngine() {
+        if (_isUpdatingYtDlp.value) return
         viewModelScope.launch {
             _isUpdatingYtDlp.value = true
             _ytDlpMessage.value = null
@@ -548,6 +549,7 @@ class SettingsViewModel(
     }
 
     fun refreshParserConfig() {
+        if (_isRefreshing.value) return
         viewModelScope.launch {
             _isRefreshing.value = true
             _refreshMessage.value = null
@@ -563,6 +565,7 @@ class SettingsViewModel(
     }
 
     fun checkForUpdate() {
+        if (_isCheckingUpdate.value) return
         viewModelScope.launch {
             _isCheckingUpdate.value = true
             _updateMessage.value = null

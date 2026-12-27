@@ -96,11 +96,20 @@ class MediaStoreWriter(
             val slideSuffix = if (candidate.slideIndex > 0) "_${candidate.slideIndex}" else ""
 
             if (template.isNotBlank() && template != "{title}") {
-                val base = when (template.uppercase(Locale.US)) {
-                    "CREATOR_TITLE" -> "${creator}_${titlePart}$slideSuffix"
-                    "DATE_TITLE" -> "${date}_${titlePart}$slideSuffix"
-                    "SITE_CREATOR" -> "${candidate.platform.displayName}_${creator}_${candidate.shortcode}$slideSuffix"
-                    else -> "Koi_${candidate.shortcode}_${candidate.slideIndex}"
+                val base = if (template.contains('{')) {
+                    template
+                        .replace("{title}", titlePart, ignoreCase = true)
+                        .replace("{creator}", creator, ignoreCase = true)
+                        .replace("{platform}", candidate.platform.displayName, ignoreCase = true)
+                        .replace("{date}", date, ignoreCase = true)
+                        .replace("{id}", candidate.shortcode, ignoreCase = true) + slideSuffix
+                } else {
+                    when (template.uppercase(Locale.US)) {
+                        "CREATOR_TITLE" -> "${creator}_${titlePart}$slideSuffix"
+                        "DATE_TITLE" -> "${date}_${titlePart}$slideSuffix"
+                        "SITE_CREATOR" -> "${candidate.platform.displayName}_${creator}_${candidate.shortcode}$slideSuffix"
+                        else -> "Koi_${candidate.shortcode}_${candidate.slideIndex}"
+                    }
                 }
                 return "${FormatUtils.sanitizeFileName(base, 72)}.$extension"
             }
@@ -227,10 +236,21 @@ class MediaStoreWriter(
             ?: return@withContext Result.failure(IllegalStateException("Failed to create MediaStore entry"))
 
         try {
+            var bytesCopied = 0L
             FileInputStream(sourceFile).use { input ->
                 resolver.openOutputStream(pendingUri)?.use { output ->
-                    input.copyTo(output, bufferSize = 256 * 1024)
+                    val buf = ByteArray(256 * 1024)
+                    var r: Int
+                    while (input.read(buf).also { r = it } != -1) {
+                        currentCoroutineContext().ensureActive()
+                        output.write(buf, 0, r)
+                        bytesCopied += r
+                    }
+                    output.flush()
                 } ?: throw IllegalStateException("Failed to open output stream")
+            }
+            if (bytesCopied <= 0L) {
+                throw IllegalStateException("Downloaded file is empty")
             }
             resolver.update(
                 pendingUri,
@@ -238,7 +258,7 @@ class MediaStoreWriter(
                 null,
                 null
             )
-            Result.success(SavedFileMeta(pendingUri.toString(), fileName, sourceFile.length()))
+            Result.success(SavedFileMeta(pendingUri.toString(), fileName, bytesCopied))
         } catch (e: Throwable) {
             try { resolver.delete(pendingUri, null, null) } catch (_: Exception) {}
             if (e is CancellationException) throw e
@@ -363,6 +383,10 @@ class MediaStoreWriter(
                     } ?: throw IllegalStateException("Failed to open output stream for URI: $pendingUri")
                 }
 
+                if (bytesReadTotal <= 0L) {
+                    throw IllegalStateException("Downloaded file is empty")
+                }
+
                 val publishValues = ContentValues().apply {
                     put(MediaStore.MediaColumns.IS_PENDING, 0)
                 }
@@ -458,7 +482,11 @@ class MediaStoreWriter(
 
         return try {
             // 1. Download video stream (0..75%)
-            val vidReq = Request.Builder().url(candidate.downloadUrl).header("User-Agent", CDN_USER_AGENT).build()
+            val vidReqBuilder = Request.Builder()
+                .url(candidate.downloadUrl)
+                .header("User-Agent", CDN_USER_AGENT)
+            refererForUrl(candidate.downloadUrl)?.let { vidReqBuilder.header("Referer", it) }
+            val vidReq = vidReqBuilder.build()
             okHttpClient.newCall(vidReq).execute().use { response ->
                 if (!response.isSuccessful) throw IllegalStateException("Video HTTP ${response.code}")
                 val body = response.body ?: throw IllegalStateException("Empty video body")
@@ -494,11 +522,22 @@ class MediaStoreWriter(
             for (aUrl in audioUrls) {
                 currentCoroutineContext().ensureActive()
                 try {
-                    val audReq = Request.Builder().url(aUrl).header("User-Agent", CDN_USER_AGENT).build()
+                    val audReqBuilder = Request.Builder()
+                        .url(aUrl)
+                        .header("User-Agent", CDN_USER_AGENT)
+                    refererForUrl(aUrl)?.let { audReqBuilder.header("Referer", it) }
+                    val audReq = audReqBuilder.build()
                     okHttpClient.newCall(audReq).execute().use { resp ->
                         if (resp.isSuccessful && resp.body != null) {
                             resp.body!!.byteStream().use { input ->
-                                FileOutputStream(tempAudio).use { out -> input.copyTo(out) }
+                                FileOutputStream(tempAudio).use { out ->
+                                    val audBuf = ByteArray(16384)
+                                    var ar: Int
+                                    while (input.read(audBuf).also { ar = it } != -1) {
+                                        currentCoroutineContext().ensureActive()
+                                        out.write(audBuf, 0, ar)
+                                    }
+                                }
                             }
                             if (tempAudio.length() > 0) hasAudio = true
                         }

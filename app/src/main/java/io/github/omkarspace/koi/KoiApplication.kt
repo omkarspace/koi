@@ -4,6 +4,8 @@ import android.app.Application
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.decode.VideoFrameDecoder
+import coil.disk.DiskCache
+import coil.memory.MemoryCache
 import io.github.omkarspace.koi.di.AppContainer
 import io.github.omkarspace.koi.util.ExtractionLogger
 import io.github.omkarspace.koi.util.MediaStoreVideoThumbnailFetcher
@@ -78,6 +80,18 @@ class KoiApplication : Application(), ImageLoaderFactory {
 
     override fun newImageLoader(): ImageLoader {
         return ImageLoader.Builder(this)
+            .memoryCache {
+                MemoryCache.Builder(this)
+                    .maxSizePercent(0.25)
+                    .build()
+            }
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(cacheDir.resolve("image_cache"))
+                    .maxSizeBytes(128L * 1024L * 1024L)
+                    .build()
+            }
+            .allowHardware(true)
             .components {
                 add(MediaStoreVideoThumbnailFetcher.Factory(this@KoiApplication))
                 add(VideoFrameDecoder.Factory())

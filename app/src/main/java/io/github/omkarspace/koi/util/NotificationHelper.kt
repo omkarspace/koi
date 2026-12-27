@@ -172,7 +172,7 @@ object NotificationHelper {
 
             val sharePending = PendingIntent.getActivity(
                 context,
-                reqBase + 1,
+                reqBase + 10_000,
                 shareIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )

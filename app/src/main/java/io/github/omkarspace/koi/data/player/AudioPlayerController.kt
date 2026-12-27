@@ -26,7 +26,8 @@ data class AudioMiniPlayerState(
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val playbackSpeed: Float = 1f,
-    val sleepTimerRemainingSec: Int = 0
+    val sleepTimerRemainingSec: Int = 0,
+    val errorMessage: String? = null
 )
 
 /**
@@ -42,7 +43,8 @@ class AudioPlayerController(
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var exoPlayer: ExoPlayer? = null
-    private var sleepDeadlineMs: Long = 0L
+    private var sleepRemainingMs: Long = 0L
+    private var lastTickMs: Long = 0L
     private var lastSavedPosAtMs: Long = 0L
 
     private val _state = MutableStateFlow(AudioMiniPlayerState())
@@ -64,18 +66,21 @@ class AudioPlayerController(
         override fun run() {
             val player = exoPlayer ?: return
             val now = System.currentTimeMillis()
+            val dtMs = if (lastTickMs > 0L) (now - lastTickMs).coerceIn(0L, 2_000L) else 0L
+            lastTickMs = now
             val pos = player.currentPosition.coerceAtLeast(0L)
             val dur = player.duration.coerceAtLeast(_state.value.durationMs)
 
             var sleepRemSec = 0
-            if (sleepDeadlineMs > 0L) {
-                val remMs = sleepDeadlineMs - now
-                if (remMs <= 0L) {
-                    sleepDeadlineMs = 0L
+            if (sleepRemainingMs > 0L) {
+                if (player.isPlaying) {
+                    sleepRemainingMs = (sleepRemainingMs - dtMs).coerceAtLeast(0L)
+                }
+                if (sleepRemainingMs <= 0L) {
                     player.pause()
                     persistCurrentPosition()
                 } else {
-                    sleepRemSec = ((remMs + 999L) / 1000L).toInt()
+                    sleepRemSec = ((sleepRemainingMs + 999L) / 1000L).toInt()
                 }
             }
 
@@ -114,8 +119,10 @@ class AudioPlayerController(
                         _state.update { it.copy(isPlaying = isPlaying) }
                         mainHandler.removeCallbacks(progressPoller)
                         if (isPlaying) {
+                            lastTickMs = System.currentTimeMillis()
                             mainHandler.post(progressPoller)
                         } else {
+                            lastTickMs = 0L
                             persistCurrentPosition()
                         }
                     }
@@ -130,7 +137,16 @@ class AudioPlayerController(
                     }
 
                     override fun onPlayerError(error: PlaybackException) {
-                        stopAndDismiss()
+                        android.util.Log.w("AudioPlayerController", "Playback error: ${error.errorCodeName}", error)
+                        mainHandler.removeCallbacks(progressPoller)
+                        lastTickMs = 0L
+                        persistCurrentPosition()
+                        _state.update {
+                            it.copy(
+                                isPlaying = false,
+                                errorMessage = error.localizedMessage ?: "Audio playback failed"
+                            )
+                        }
                     }
                 })
                 exoPlayer = player
@@ -161,9 +177,11 @@ class AudioPlayerController(
                     activeItem = item,
                     isPlaying = true,
                     positionMs = resumeMs,
-                    durationMs = totalMs
+                    durationMs = totalMs,
+                    errorMessage = null
                 )
             }
+            lastTickMs = System.currentTimeMillis()
             mainHandler.removeCallbacks(progressPoller)
             mainHandler.post(progressPoller)
         }
@@ -221,7 +239,8 @@ class AudioPlayerController(
                 currentMin <= 30 -> 60
                 else -> 0
             }
-            sleepDeadlineMs = if (nextMin > 0) System.currentTimeMillis() + nextMin * 60_000L else 0L
+            sleepRemainingMs = nextMin * 60_000L
+            lastTickMs = if (_state.value.isPlaying) System.currentTimeMillis() else 0L
             _state.update { it.copy(sleepTimerRemainingSec = nextMin * 60) }
         }
     }
@@ -229,7 +248,8 @@ class AudioPlayerController(
     fun stopAndDismiss() {
         mainHandler.post {
             persistCurrentPosition()
-            sleepDeadlineMs = 0L
+            sleepRemainingMs = 0L
+            lastTickMs = 0L
             mainHandler.removeCallbacks(progressPoller)
             exoPlayer?.stop()
             exoPlayer?.clearMediaItems()

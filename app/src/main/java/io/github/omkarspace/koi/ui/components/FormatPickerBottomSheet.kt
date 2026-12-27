@@ -69,6 +69,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -234,6 +238,10 @@ fun FormatPickerBottomSheet(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
+                            .semantics {
+                                contentDescription = "Close"
+                                role = Role.Button
+                            }
                             .clickable {
                                 StowHaptics.tick(view)
                                 onDismiss()
@@ -281,7 +289,7 @@ fun FormatPickerBottomSheet(
                         Text(
                             text = metaLine,
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.80f),
+                            color = if (isDark) Color.White.copy(alpha = 0.82f) else ink.copy(alpha = 0.72f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )

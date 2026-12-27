@@ -181,6 +181,7 @@ fun LibraryScreen(
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         viewModel.scheduleDeleteWithUndo(item)
         scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
             val label = item.title.ifBlank { item.fileName }.take(28)
             val result = snackbarHostState.showSnackbar(
                 message = "Removed $label",
@@ -228,8 +229,8 @@ fun LibraryScreen(
                             onCancel = { viewModel.clearSelection() },
                             onSelectAll = { viewModel.selectAllVisible() },
                             onShareSelected = {
-                                val uris = visibleItems
-                                    .filter { state.selectedIds.contains(it.id) }
+                                val uris = viewModel.getSelectedItems()
+                                    .filterNot { pendingDeleteIds.contains(it.id) }
                                     .map { it.mediaStoreUri }
                                 AndroidIntentHelper.shareMultipleMedia(context, uris)
                             },
@@ -285,6 +286,13 @@ fun LibraryScreen(
                         val fanItems = remember(visibleItems) { visibleItems.take(3) }
                         val clampedIdx = activePosterIdx.coerceIn(0, fanItems.lastIndex)
                         val activePoster = fanItems[clampedIdx]
+                        val fallbackGradients = remember {
+                            listOf(
+                                listOf(Color(0xFFBA3B17), Color(0xFF4A180D), Color(0xFF150E0C)),
+                                listOf(Color(0xFF4B3886), Color(0xFF1F183B), Color(0xFF0E0C18)),
+                                listOf(Color(0xFF275E3B), Color(0xFF132C1D), Color(0xFF0B140E))
+                            )
+                        }
 
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Row(
@@ -302,11 +310,6 @@ fun LibraryScreen(
                                     )
                                     val isAudioPoster = poster.mediaType == "AUDIO"
                                     val isVideoPoster = poster.mediaType == "VIDEO"
-                                    val fallbackGradients = listOf(
-                                        listOf(Color(0xFFBA3B17), Color(0xFF4A180D), Color(0xFF150E0C)),
-                                        listOf(Color(0xFF4B3886), Color(0xFF1F183B), Color(0xFF0E0C18)),
-                                        listOf(Color(0xFF275E3B), Color(0xFF132C1D), Color(0xFF0B140E))
-                                    )
 
                                     Surface(
                                         modifier = Modifier

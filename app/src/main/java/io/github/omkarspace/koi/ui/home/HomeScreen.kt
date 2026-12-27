@@ -1,5 +1,6 @@
 package io.github.omkarspace.koi.ui.home
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -146,7 +147,8 @@ fun HomeScreen(
     audioTimeLabel: String? = null,
     hasMiniPlayer: Boolean = false,
     bottomBarPadding: Dp = 18.dp,
-    isVaultLocked: Boolean = false
+    isVaultLocked: Boolean = false,
+    isObscured: Boolean = false
 ) {
     val state by viewModel.uiState.collectAsState()
     val libraryState by libraryViewModel.uiState.collectAsState()
@@ -288,7 +290,8 @@ fun HomeScreen(
                 if (!isVaultLocked && hasReels) showStillCinema = true else onOpenLibrary()
             },
             modifier = Modifier.fillMaxSize(),
-            pondCenterYFraction = 0.56f
+            pondCenterYFraction = 0.56f,
+            isPaused = isObscured || showStillCinema || state.extractedCandidates.isNotEmpty()
         )
 
         // 2. Top Minimal Chrome + Left-Aligned Editorial Headline + Smart Clipboard / "+" Morph Pill
@@ -795,6 +798,9 @@ fun HomeScreen(
         }
 
         // 4. Multi-Slide Carousel / Highlight Cherry-Picker Floating Overlay (only when multi-slide candidates exist)
+        BackHandler(enabled = state.extractedCandidates.isNotEmpty()) {
+            viewModel.dismissExtractedCandidates()
+        }
         AnimatedVisibility(
             visible = state.extractedCandidates.isNotEmpty(),
             enter = fadeIn(),
@@ -821,16 +827,22 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val totalSlides = state.extractedCandidates.size
+                        val currentSlide = if (totalSlides > 0) (pagerState.currentPage + 1).coerceIn(1, totalSlides) else 0
                         Text(
-                            text = "SLIDE ${pagerState.currentPage + 1}/${state.extractedCandidates.size} · ${state.selectedIndices.size} SELECTED",
+                            text = if (totalSlides > 0) {
+                                "SLIDE $currentSlide/$totalSlides · ${state.selectedIndices.size} SELECTED"
+                            } else {
+                                "0 SLIDES"
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = onBg
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            if (state.extractedCandidates.size > 1) {
+                            if (totalSlides > 1) {
                                 TextButton(
                                     onClick = {
-                                        if (state.selectedIndices.size == state.extractedCandidates.size) {
+                                        if (state.selectedIndices.size == totalSlides) {
                                             viewModel.deselectAllCandidates()
                                         } else {
                                             viewModel.selectAllCandidates()
@@ -838,13 +850,13 @@ fun HomeScreen(
                                     }
                                 ) {
                                     Text(
-                                        text = if (state.selectedIndices.size == state.extractedCandidates.size) "NONE" else "ALL",
+                                        text = if (state.selectedIndices.size == totalSlides) "NONE" else "ALL",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = KoiCoral
                                     )
                                 }
                             }
-                            TextButton(onClick = { viewModel.onUrlChanged("") }) {
+                            TextButton(onClick = { viewModel.dismissExtractedCandidates() }) {
                                 Text("CLOSE", style = MaterialTheme.typography.labelSmall, color = muted)
                             }
                         }
@@ -855,7 +867,7 @@ fun HomeScreen(
                         pageSpacing = 10.dp,
                         modifier = Modifier.fillMaxWidth()
                     ) { index ->
-                        val candidate = state.extractedCandidates[index]
+                        val candidate = state.extractedCandidates.getOrNull(index) ?: return@HorizontalPager
                         val isSelected = state.selectedIndices.contains(index)
                         val progress = state.downloadProgressMap[candidate.slideIndex]
 
@@ -1059,19 +1071,22 @@ fun HomeScreen(
         )
     }
 
-    if (showStillCinema) {
-        val reelItems = libraryState.allItems.filter { it.mediaType == "VIDEO" }
-        if (reelItems.isNotEmpty()) {
-            OfflineReelFeedDialog(
-                videos = reelItems,
-                initialIndex = 0,
-                onBeamQr = { item -> quickQrItem = item },
-                onPlayAudio = { item -> onPlayAudio(item) },
-                onDismiss = { showStillCinema = false }
-            )
-        } else {
+    val cinemaReelItems = remember(libraryState.allItems) {
+        libraryState.allItems.filter { it.mediaType == "VIDEO" }
+    }
+    LaunchedEffect(showStillCinema, cinemaReelItems.isEmpty()) {
+        if (showStillCinema && cinemaReelItems.isEmpty()) {
             showStillCinema = false
         }
+    }
+    if (showStillCinema && cinemaReelItems.isNotEmpty()) {
+        OfflineReelFeedDialog(
+            videos = cinemaReelItems,
+            initialIndex = 0,
+            onBeamQr = { item -> quickQrItem = item },
+            onPlayAudio = { item -> onPlayAudio(item) },
+            onDismiss = { showStillCinema = false }
+        )
     }
 
     quickQrItem?.let { item ->

@@ -10,6 +10,7 @@ import io.github.omkarspace.koi.data.local.DownloadedMediaDao
 import io.github.omkarspace.koi.data.local.DownloadedMediaEntity
 import io.github.omkarspace.koi.domain.repository.LibraryRepository
 import io.github.omkarspace.koi.util.LibraryBackupEntry
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -58,6 +59,8 @@ class LibraryRepositoryImpl(
             deleteUriSafely(mediaStoreUri)
             downloadedMediaDao.deleteById(id)
             Result.success(Unit)
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -68,6 +71,8 @@ class LibraryRepositoryImpl(
             items.forEach { item -> deleteUriSafely(item.mediaStoreUri) }
             downloadedMediaDao.deleteByIds(items.map { it.id })
             Result.success(Unit)
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -85,6 +90,8 @@ class LibraryRepositoryImpl(
         try {
             downloadedMediaDao.clearAll()
             Result.success(Unit)
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -105,6 +112,8 @@ class LibraryRepositoryImpl(
             if (toDeleteIds.isNotEmpty()) {
                 downloadedMediaDao.deleteByIds(toDeleteIds)
             }
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (_: Exception) {}
     }
 
@@ -117,6 +126,8 @@ class LibraryRepositoryImpl(
                     missing.add(item.id)
                 }
             }
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (_: Exception) {}
         missing
     }
@@ -155,6 +166,8 @@ class LibraryRepositoryImpl(
                 }
             }
             Result.success(restoredCount)
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (e: Exception) {
             Result.failure(e)
         }

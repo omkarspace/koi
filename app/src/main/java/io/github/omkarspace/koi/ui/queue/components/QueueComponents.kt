@@ -225,7 +225,9 @@ fun GroupedQueueStackCard(
 }
 
 @Composable
-fun QueueEmptyState() {
+fun QueueEmptyState(
+    onPasteFromClipboard: (() -> Unit)? = null
+) {
     StowDarkBlock(modifier = Modifier.padding(top = 6.dp)) {
         Column(
             modifier = Modifier
@@ -258,6 +260,20 @@ fun QueueEmptyState() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
+            if (onPasteFromClipboard != null) {
+                Spacer(modifier = Modifier.height(14.dp))
+                Button(
+                    onClick = onPasteFromClipboard,
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = StowVermilion,
+                        contentColor = StowOnVermilion
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
+                ) {
+                    Text("PASTE LINK", style = MaterialTheme.typography.labelSmall)
+                }
+            }
         }
     }
 }

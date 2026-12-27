@@ -30,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,6 +71,10 @@ import io.github.omkarspace.koi.ui.theme.LocalKoiDarkTheme
 import io.github.omkarspace.koi.ui.theme.StowMonoFamily
 import io.github.omkarspace.koi.util.LanShareServer
 import io.github.omkarspace.koi.util.LanShareSession
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * 1:1 Koi Spatial Full-Screen Ceramic Boarding-Pass Wi-Fi QR Coaster:
@@ -89,19 +94,31 @@ fun LanShareDialog(
     val view = LocalView.current
     val isDark = LocalKoiDarkTheme.current
     var session by remember(item.id) { mutableStateOf<LanShareSession?>(null) }
+    var qrMatrix by remember(item.id) { mutableStateOf<BitMatrix?>(null) }
     var errorMsg by remember(item.id) { mutableStateOf<String?>(null) }
     val transferProgress by lanShareServer.transferProgress.collectAsState()
     val isTransferring by lanShareServer.isTransferring.collectAsState()
 
-    DisposableEffect(item.id) {
-        val result = lanShareServer.start(item)
+    LaunchedEffect(item.id) {
+        val result = withContext(Dispatchers.IO) { lanShareServer.start(item) }
         if (result.isSuccess) {
-            session = result.getOrNull()
+            val activeSession = result.getOrNull()
+            session = activeSession
+            if (activeSession != null) {
+                qrMatrix = withContext(Dispatchers.Default) {
+                    encodeQrMatrixHighEcc(activeSession.url)
+                }
+            }
         } else {
             errorMsg = result.exceptionOrNull()?.message ?: "Unable to start local Wi-Fi server"
         }
+    }
+
+    DisposableEffect(item.id) {
         onDispose {
-            lanShareServer.stop()
+            CoroutineScope(Dispatchers.IO).launch {
+                lanShareServer.stop()
+            }
         }
     }
 
@@ -227,14 +244,14 @@ fun LanShareDialog(
 
                             val active = session
                             if (active != null) {
-                                val qrMatrix = remember(active.url) { encodeQrMatrixHighEcc(active.url) }
-                                if (qrMatrix != null) {
+                                val matrix = qrMatrix
+                                if (matrix != null) {
                                     Box(
                                         modifier = Modifier.size(204.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         RoundedQrMatrixCanvas(
-                                            matrix = qrMatrix,
+                                            matrix = matrix,
                                             dotColor = ticketInk,
                                             modifier = Modifier.fillMaxSize()
                                         )

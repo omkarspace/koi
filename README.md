@@ -95,7 +95,7 @@ Every great FOSS Android downloader shines at something different. Here is an ho
 - Toggle **Embed Subtitles** and **Embed Cover Art / Metadata** before hitting **Download Now**.
 
 ### Dedicated Concurrent Download Queue & Activity Stacks
-- Configurable **1–4 concurrent downloads** with live segmented progress bars, real-time download speed (`MB/s`), Pause/Resume (`.part` files), and collapsible **Activity Stacks** for multi-slide carousels.
+- Configurable **1–4 concurrent downloads** with live segmented progress bars, **combined multi-download throughput (`MB/s`)**, `ALL · ACTIVE · FAILED · DONE` filter chips, Pause/Resume (`.part` files), and collapsible **Activity Stacks** for multi-slide carousels.
 - **Cancel**, **1-tap Retry**, **Wi-Fi Only** & **Charging Only** guards, **Proxy / Orbot Tor (`--proxy`)**, and instant **Open** or **Share** once saved.
 - Paste **multiple URLs** (one per line) or full YouTube playlists (no 50-item cap) to batch-queue downloads automatically.
 
@@ -106,7 +106,7 @@ Every great FOSS Android downloader shines at something different. Here is an ho
 - Long-press for **multi-select bulk Share or Delete** (with Undo snackbar), plus optional **Fingerprint / Face / PIN Vault Lock** (`FLAG_SECURE`).
 
 ### Zero-Friction Android Integrations
-- **Android Share Sheet + Slide Cherry-Picker:** Share any link from YouTube, Instagram, TikTok, X, or Reddit directly to **Koi** to open the Quality Deck or pick exact carousel slides with thumbnails (or enable **Instant 1-Tap Share Save** in Settings).
+- **Android Share Sheet + Slide Cherry-Picker:** Share any link from YouTube, Instagram, TikTok, X, or Reddit directly to **Koi** for an animated **Koi Catch** sheet with thumbnail slide cards or the full Rotary Catch Deck (or enable **Instant 1-Tap Share Save** in Settings).
 - **Clipboard Auto-Detect & Quick Settings Tile:** Detect copied links on focus or use the Android Quick Settings tile (*"Paste & Save"*).
 - **Power-User Controls:** Custom Gallery album subfolder (`Movies/Koi`, `Music/Koi`), custom file naming (`Stow_Title` / `Creator_Title`), **Wi-Fi Only** guard, JSON library metadata backup, and an in-app **Extraction Log**.
 
@@ -117,7 +117,7 @@ Every great FOSS Android downloader shines at something different. Here is an ho
 Koi supports **1,000+ websites** via `yt-dlp` plus native photo/carousel fallback, including:
 
 - **Video & Shorts:** YouTube, YouTube Shorts, Vimeo, Twitch clips, Dailymotion, Bilibili, Loom
-- **Social Media:** Instagram (Reels, Posts, Carousels), TikTok, X (Twitter), Reddit (auto-muxed video + audio), Threads, Facebook, Pinterest, Bluesky
+- **Social Media:** Instagram (Reels, Posts, Carousels, plus Stories & Highlights with local cookies), TikTok, X (Twitter), Reddit (auto-muxed video + audio), Threads, Facebook, Pinterest, Bluesky
 - **Audio & Music:** SoundCloud, Bandcamp, Mixcloud, YouTube Music (extractable as `.m4a` or `.mp3`)
 
 ---
@@ -230,7 +230,7 @@ Download **`koi-v4.1.0-arm64-v8a.apk`** (the `arm64-v8a` build from the latest r
 <details>
 <summary><strong>Why does a link fail to download on a specific site?</strong></summary>
 
-Social platforms frequently update their web endpoints. Open **Settings → Engine & maintenance → Update yt-dlp Engine** to pull the latest `yt-dlp` extractors directly inside Koi without waiting for a new app release. Note that private accounts, login-walled posts, and ephemeral Instagram Stories are intentionally not supported.
+Social platforms frequently update their web endpoints. Open **Settings → Engine & maintenance → Update yt-dlp Engine** to pull the latest `yt-dlp` extractors directly inside Koi without waiting for a new app release. Instagram Stories and Highlights require optional local `cookies.txt` (via **Settings → Use local cookies.txt**); private accounts and login-walled posts without cookies are not supported.
 </details>
 
 <details>

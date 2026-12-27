@@ -51,6 +51,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +60,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -68,9 +70,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -103,12 +108,14 @@ fun OfflineReelFeedDialog(
     onPlayAudio: ((DownloadedMediaEntity) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
-    if (videos.isEmpty()) {
-        onDismiss()
-        return
+    LaunchedEffect(videos.isEmpty()) {
+        if (videos.isEmpty()) onDismiss()
     }
+    if (videos.isEmpty()) return
+
     val context = LocalContext.current
     val view = LocalView.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val pagerState = rememberPagerState(
         initialPage = initialIndex.coerceIn(0, videos.lastIndex),
         pageCount = { videos.size }
@@ -121,6 +128,8 @@ fun OfflineReelFeedDialog(
     var positionMs by remember { mutableLongStateOf(0L) }
     var durationMs by remember { mutableLongStateOf(1L) }
     var seekFlashLabel by remember { mutableStateOf<String?>(null) }
+    var playbackError by remember { mutableStateOf<String?>(null) }
+    val currentDurationMs by rememberUpdatedState(durationMs)
 
     val exoPlayer = remember {
         ExoPlayer.Builder(context.applicationContext)
@@ -135,16 +144,32 @@ fun OfflineReelFeedDialog(
             .build()
             .apply {
                 repeatMode = Player.REPEAT_MODE_ONE
+                addListener(object : Player.Listener {
+                    override fun onPlayerError(error: PlaybackException) {
+                        playbackError = "Unable to play this video"
+                    }
+                })
             }
     }
 
-    DisposableEffect(exoPlayer) {
-        onDispose { exoPlayer.release() }
+    DisposableEffect(exoPlayer, lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) {
+                exoPlayer.pause()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            exoPlayer.release()
+        }
     }
 
-    LaunchedEffect(pagerState.currentPage, videos) {
-        val current = videos.getOrNull(pagerState.currentPage) ?: return@LaunchedEffect
+    val currentItem = videos.getOrNull(pagerState.currentPage)
+    LaunchedEffect(currentItem?.id, currentItem?.mediaStoreUri) {
+        val current = currentItem ?: return@LaunchedEffect
         userPaused = false
+        playbackError = null
         exoPlayer.setMediaItem(MediaItem.fromUri(Uri.parse(current.mediaStoreUri)))
         exoPlayer.volume = if (isMuted) 0f else 1f
         exoPlayer.setPlaybackSpeed(playbackSpeed)
@@ -159,15 +184,14 @@ fun OfflineReelFeedDialog(
         }
     }
 
-    LaunchedEffect(exoPlayer) {
+    LaunchedEffect(exoPlayer, userPaused) {
+        if (userPaused) return@LaunchedEffect
         while (true) {
             positionMs = exoPlayer.currentPosition.coerceAtLeast(0L)
             durationMs = exoPlayer.duration.takeIf { it > 0L } ?: 1L
             delay(160L)
         }
     }
-
-    val currentItem = videos.getOrNull(pagerState.currentPage)
     val currentCues = remember(currentItem?.id, currentItem?.transcriptCuesJson) {
         currentItem?.transcriptCuesJson?.let { TranscriptParser.decodeCues(it) }.orEmpty()
     }
@@ -225,6 +249,25 @@ fun OfflineReelFeedDialog(
                             update = { pv -> pv.player = exoPlayer },
                             modifier = Modifier.fillMaxSize()
                         )
+                    }
+
+                    // Playback error message
+                    if (isCurrent && playbackError != null) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color.Black.copy(alpha = 0.72f),
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .padding(horizontal = 32.dp)
+                        ) {
+                            Text(
+                                text = playbackError.orEmpty(),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = KoiInkDark,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp)
+                            )
+                        }
                     }
 
                     // Transient double-tap seek indicator
@@ -479,18 +522,18 @@ fun OfflineReelFeedDialog(
                     .navigationBarsPadding()
                     .fillMaxWidth()
                     .height(22.dp)
-                    .pointerInput(durationMs) {
+                    .pointerInput(Unit) {
                         detectTapGestures { offset ->
                             val frac = (offset.x / size.width.toFloat()).coerceIn(0f, 1f)
-                            val target = (frac * durationMs).toLong()
+                            val target = (frac * currentDurationMs).toLong()
                             exoPlayer.seekTo(target)
                             positionMs = target
                         }
                     }
-                    .pointerInput(durationMs) {
+                    .pointerInput(Unit) {
                         detectHorizontalDragGestures { change, _ ->
                             val frac = (change.position.x / size.width.toFloat()).coerceIn(0f, 1f)
-                            val target = (frac * durationMs).toLong()
+                            val target = (frac * currentDurationMs).toLong()
                             exoPlayer.seekTo(target)
                             positionMs = target
                         }

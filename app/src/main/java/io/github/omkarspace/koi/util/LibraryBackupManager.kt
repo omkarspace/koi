@@ -1,9 +1,11 @@
 package io.github.omkarspace.koi.util
 
+import android.app.Activity
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import io.github.omkarspace.koi.data.engine.YtDlpEngine
 import io.github.omkarspace.koi.data.local.DownloadedMediaEntity
 import io.github.omkarspace.koi.domain.model.DownloadPreset
 import kotlinx.serialization.Serializable
@@ -103,15 +105,36 @@ object LibraryBackupManager {
         }
     }
 
+    private fun sanitizeExtraArgs(raw: String): String {
+        if (raw.isBlank()) return ""
+        return YtDlpEngine.parseExtraArgs(raw).joinToString(" ") { (flag, value) ->
+            when {
+                value == null -> flag
+                value.any { it.isWhitespace() } -> "$flag \"${value.replace("\"", "")}\""
+                else -> "$flag $value"
+            }
+        }
+    }
+
     fun parseFullBackupJson(rawJson: String): Result<StowFullBackup> {
         val trimmed = rawJson.trim()
         return runCatching {
-            if (trimmed.startsWith("{")) {
+            val parsed = if (trimmed.startsWith("{")) {
                 prettyJson.decodeFromString<StowFullBackup>(trimmed)
             } else {
                 val legacyItems = prettyJson.decodeFromString<List<LibraryBackupEntry>>(trimmed)
                 StowFullBackup(version = 1, settings = null, library = legacyItems)
             }
+            parsed.copy(
+                settings = parsed.settings?.let { settings ->
+                    settings.copy(
+                        customYtDlpArgs = sanitizeExtraArgs(settings.customYtDlpArgs),
+                        presets = settings.presets.map { preset ->
+                            preset.copy(extraArgs = sanitizeExtraArgs(preset.extraArgs))
+                        }
+                    )
+                }
+            )
         }
     }
 
@@ -136,6 +159,7 @@ object LibraryBackupManager {
             }
             val chooser = Intent.createChooser(intent, chooserTitle).apply {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(chooser)
         } catch (_: Exception) {
@@ -147,7 +171,10 @@ object LibraryBackupManager {
                         putExtra(Intent.EXTRA_SUBJECT, subject)
                         putExtra(Intent.EXTRA_TEXT, jsonText)
                     }
-                    context.startActivity(Intent.createChooser(intent, chooserTitle))
+                    val chooser = Intent.createChooser(intent, chooserTitle).apply {
+                        if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    context.startActivity(chooser)
                 }
             }
         }

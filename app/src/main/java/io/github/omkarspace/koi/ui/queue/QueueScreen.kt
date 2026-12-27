@@ -1,6 +1,7 @@
 package io.github.omkarspace.koi.ui.queue
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,10 +12,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
@@ -25,7 +29,9 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,6 +63,35 @@ private sealed interface QueueEntry {
     }
 }
 
+private enum class QueueFilter(val label: String) {
+    ALL("ALL"),
+    ACTIVE("ACTIVE"),
+    FAILED("FAILED"),
+    DONE("DONE")
+}
+
+private fun parseSpeedBytesPerSec(raw: String): Double {
+    val match = Regex("""([\d.]+)\s*(B|Ki?B|Mi?B|Gi?B)/s""", RegexOption.IGNORE_CASE).find(raw) ?: return 0.0
+    val value = match.groupValues[1].toDoubleOrNull() ?: return 0.0
+    return when (match.groupValues[2].lowercase()) {
+        "b" -> value
+        "kb", "kib" -> value * 1024.0
+        "mb", "mib" -> value * 1024.0 * 1024.0
+        "gb", "gib" -> value * 1024.0 * 1024.0 * 1024.0
+        else -> 0.0
+    }
+}
+
+private fun formatCombinedSpeed(bytesPerSec: Double): String {
+    if (bytesPerSec <= 0.0) return ""
+    return when {
+        bytesPerSec >= 1024.0 * 1024.0 * 1024.0 -> String.format("%.2f GB/s", bytesPerSec / (1024.0 * 1024.0 * 1024.0))
+        bytesPerSec >= 1024.0 * 1024.0 -> String.format("%.2f MB/s", bytesPerSec / (1024.0 * 1024.0))
+        bytesPerSec >= 1024.0 -> String.format("%.0f KB/s", bytesPerSec / 1024.0)
+        else -> String.format("%.0f B/s", bytesPerSec)
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QueueScreen(
@@ -66,17 +101,20 @@ fun QueueScreen(
 ) {
     val tasks by homeViewModel.queueTasks.collectAsState()
     val context = LocalContext.current
+    var activeFilter by remember { mutableStateOf(QueueFilter.ALL) }
 
     val activeCount = tasks.count {
         it.status == QueueTaskStatus.DOWNLOADING || it.status == QueueTaskStatus.QUEUED
     }
-    val hasRetryable = tasks.any {
+    val failedCount = tasks.count {
         it.status == QueueTaskStatus.FAILED ||
             it.status == QueueTaskStatus.CANCELLED ||
             it.status == QueueTaskStatus.PAUSED ||
             it.status == QueueTaskStatus.WAITING_WIFI ||
             it.status == QueueTaskStatus.WAITING_CHARGING
     }
+    val doneCount = tasks.count { it.status == QueueTaskStatus.COMPLETED }
+    val hasRetryable = failedCount > 0
     val hasFinished = tasks.any {
         it.status == QueueTaskStatus.COMPLETED ||
             it.status == QueueTaskStatus.FAILED ||
@@ -84,23 +122,43 @@ fun QueueScreen(
     }
 
     val liveSpeed = remember(tasks) {
-        tasks.firstOrNull { it.status == QueueTaskStatus.DOWNLOADING && it.speed.isNotBlank() }?.speed
-            ?: if (activeCount > 0) "ACTIVE" else "IDLE"
+        val totalBps = tasks
+            .filter { it.status == QueueTaskStatus.DOWNLOADING && it.speed.isNotBlank() }
+            .sumOf { parseSpeedBytesPerSec(it.speed) }
+        val combined = formatCombinedSpeed(totalBps)
+        if (combined.isNotBlank()) combined
+        else if (activeCount > 0) "ACTIVE"
+        else "IDLE"
+    }
+
+    val filteredTasks = remember(tasks, activeFilter) {
+        when (activeFilter) {
+            QueueFilter.ALL -> tasks
+            QueueFilter.ACTIVE -> tasks.filter { it.status == QueueTaskStatus.DOWNLOADING || it.status == QueueTaskStatus.QUEUED }
+            QueueFilter.FAILED -> tasks.filter {
+                it.status == QueueTaskStatus.FAILED ||
+                    it.status == QueueTaskStatus.CANCELLED ||
+                    it.status == QueueTaskStatus.PAUSED ||
+                    it.status == QueueTaskStatus.WAITING_WIFI ||
+                    it.status == QueueTaskStatus.WAITING_CHARGING
+            }
+            QueueFilter.DONE -> tasks.filter { it.status == QueueTaskStatus.COMPLETED }
+        }
     }
 
     // Group multi-slide carousels, highlights, galleries & playlists into collapsible Stack Cards
-    val entries = remember(tasks) {
+    val entries = remember(filteredTasks) {
         val grouped = LinkedHashMap<String, MutableList<QueueTask>>()
         val result = mutableListOf<QueueEntry>()
         val emittedGroups = HashSet<String>()
 
-        tasks.forEach { t ->
+        filteredTasks.forEach { t ->
             val gid = t.groupId
             if (!gid.isNullOrBlank()) {
                 grouped.getOrPut(gid) { mutableListOf() }.add(t)
             }
         }
-        tasks.forEach { t ->
+        filteredTasks.forEach { t ->
             val gid = t.groupId
             if (!gid.isNullOrBlank() && (grouped[gid]?.size ?: 0) > 1) {
                 if (emittedGroups.add(gid)) {
@@ -154,7 +212,7 @@ fun QueueScreen(
                                 Text(
                                     text = "LIVE THROUGHPUT",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = StowInkMutedOnDark
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
                                     text = liveSpeed,
@@ -175,17 +233,57 @@ fun QueueScreen(
                                 }
                                 if (hasFinished) {
                                     TextButton(onClick = { homeViewModel.clearCompletedQueue() }) {
-                                        Text("CLEAR", style = MaterialTheme.typography.labelSmall, color = StowInkMutedOnDark)
+                                        Text("CLEAR", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
                             }
                         }
                     }
                 }
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        QueueFilter.entries.forEach { filter ->
+                            val count = when (filter) {
+                                QueueFilter.ALL -> tasks.size
+                                QueueFilter.ACTIVE -> activeCount
+                                QueueFilter.FAILED -> failedCount
+                                QueueFilter.DONE -> doneCount
+                            }
+                            FilterChip(
+                                selected = activeFilter == filter,
+                                onClick = { activeFilter = filter },
+                                label = {
+                                    Text(
+                                        text = "${filter.label} ($count)",
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = StowVermilion.copy(alpha = 0.16f),
+                                    selectedLabelColor = StowVermilion
+                                )
+                            )
+                        }
+                    }
+                }
             }
 
             if (entries.isEmpty()) {
-                item { QueueEmptyState() }
+                item {
+                    QueueEmptyState(
+                        onPasteFromClipboard = if (activeFilter == QueueFilter.ALL) {
+                            {
+                                val clip = AndroidIntentHelper.readClipboardText(context)
+                                if (clip.isNotBlank()) homeViewModel.onPaste(clip)
+                            }
+                        } else null
+                    )
+                }
             } else {
                 items(entries, key = { it.key }) { entry ->
                     when (entry) {

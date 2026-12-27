@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.webkit.CookieManager
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -18,9 +19,11 @@ import io.github.omkarspace.koi.domain.model.Platform
 import io.github.omkarspace.koi.domain.model.UrlKind
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.resume
@@ -37,6 +40,7 @@ class EphemeralWebViewExtractor(
         userAgent: String
     ): Result<List<MediaCandidate>> = withContext(Dispatchers.Main) {
         var webView: WebView? = null
+        var previousAcceptCookie: Boolean? = null
         val mainHandler = Handler(Looper.getMainLooper())
         try {
             val targetUrl = parsedUrl.canonicalUrl
@@ -174,13 +178,18 @@ class EphemeralWebViewExtractor(
 
                         view?.evaluateJavascript(extractJs) { rawResult ->
                             if (!continuation.isActive) return@evaluateJavascript
-                            val cleaned = rawResult
-                                ?.trim('"', '\'')
-                                ?.replace("\\\\/", "/")
-                                ?.replace("\\/", "/")
-                                ?.replace("\\u0026", "&")
-                                ?.replace("&amp;", "&")
-                                ?: ""
+                            val decoded = if (rawResult.isNullOrBlank() || rawResult == "null") {
+                                ""
+                            } else {
+                                runCatching { Json.decodeFromString<String>(rawResult) }
+                                    .getOrElse { rawResult.trim('"', '\'') }
+                            }
+                            val cleaned = decoded
+                                .replace("\\\\/", "/")
+                                .replace("\\/", "/")
+                                .replace("\\\\u0026", "&")
+                                .replace("\\u0026", "&")
+                                .replace("&amp;", "&")
                             val parts = cleaned.split("|||")
                             val rawList = parts.getOrNull(0).orEmpty()
                                 .split("@@")
@@ -217,7 +226,10 @@ class EphemeralWebViewExtractor(
 
                         // Keep cookies disabled during anonymous fallback scraping so we never leak
                         // or wipe the user's WebView cookie sessions from CookieWebViewDialog.
-                        CookieManager.getInstance().setAcceptCookie(false)
+                        val cookieManager = CookieManager.getInstance()
+                        previousAcceptCookie = cookieManager.acceptCookie()
+                        cookieManager.setAcceptCookie(false)
+                        cookieManager.setAcceptThirdPartyCookies(this, false)
 
                         webViewClient = object : WebViewClient() {
                             override fun shouldInterceptRequest(
@@ -261,16 +273,45 @@ class EphemeralWebViewExtractor(
                                     mainHandler.postDelayed({ schedulePoll(view) }, 700L)
                                 }
                             }
+
+                            override fun onReceivedError(
+                                view: WebView?,
+                                request: WebResourceRequest?,
+                                error: WebResourceError?
+                            ) {
+                                if (request?.isForMainFrame == true && continuation.isActive) {
+                                    continuation.resume(Result.failure(CustomThrowable(AppError.ParserOutdated)))
+                                }
+                            }
+
+                            override fun onReceivedHttpError(
+                                view: WebView?,
+                                request: WebResourceRequest?,
+                                errorResponse: WebResourceResponse?
+                            ) {
+                                val code = errorResponse?.statusCode ?: 0
+                                if (request?.isForMainFrame == true && code >= 400 && continuation.isActive) {
+                                    val appError = when (code) {
+                                        404 -> AppError.PostNotFound
+                                        429 -> AppError.NetworkRateLimited
+                                        else -> AppError.ParserOutdated
+                                    }
+                                    continuation.resume(Result.failure(CustomThrowable(appError)))
+                                }
+                            }
                         }
                         loadUrl(targetUrl)
                     }
                 }
             }
+        } catch (_: TimeoutCancellationException) {
+            Result.failure(CustomThrowable(AppError.ParserOutdated))
         } catch (ce: CancellationException) {
             throw ce
         } catch (e: Exception) {
             Result.failure(e)
         } finally {
+            previousAcceptCookie?.let { CookieManager.getInstance().setAcceptCookie(it) }
             mainHandler.removeCallbacksAndMessages(null)
             webView?.apply {
                 stopLoading()

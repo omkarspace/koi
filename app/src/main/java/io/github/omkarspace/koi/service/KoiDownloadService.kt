@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
  */
 class KoiDownloadService : Service() {
 
-    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var observing = false
     @Volatile
     private var latestStartId: Int = -1
@@ -35,7 +35,14 @@ class KoiDownloadService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         latestStartId = startId
-        val notification = NotificationHelper.buildServiceNotification(this, activeCount = 1)
+        val app = application as? KoiApplication
+        val initialActiveCount = app?.container?.downloadQueueManager?.tasks?.value?.count {
+            it.status == QueueTaskStatus.QUEUED || it.status == QueueTaskStatus.DOWNLOADING
+        } ?: 1
+        val notification = NotificationHelper.buildServiceNotification(
+            this,
+            activeCount = initialActiveCount.coerceAtLeast(1)
+        )
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 startForeground(
@@ -70,8 +77,13 @@ class KoiDownloadService : Service() {
                     .distinctUntilChanged()
                     .collect { activeCount ->
                         if (activeCount == 0) {
-                            stopForeground(STOP_FOREGROUND_REMOVE)
-                            if (latestStartId >= 0) stopSelf(latestStartId) else stopSelf()
+                            val stillZero = app.container.downloadQueueManager.tasks.value.none {
+                                it.status == QueueTaskStatus.QUEUED || it.status == QueueTaskStatus.DOWNLOADING
+                            }
+                            if (stillZero) {
+                                stopForeground(STOP_FOREGROUND_REMOVE)
+                                if (latestStartId >= 0) stopSelf(latestStartId) else stopSelf()
+                            }
                         } else {
                             nm?.notify(
                                 NotificationHelper.SERVICE_NOTIFICATION_ID,

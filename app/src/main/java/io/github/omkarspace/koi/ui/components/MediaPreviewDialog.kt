@@ -47,6 +47,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -100,6 +101,7 @@ fun MediaPreviewDialog(
 ) {
     val context = LocalContext.current
     val isLocalContent = mediaUriOrUrl.startsWith("content://")
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
 
     Dialog(
@@ -112,7 +114,7 @@ fun MediaPreviewDialog(
                 .pointerInput(Unit) {
                     detectVerticalDragGestures(
                         onDragEnd = {
-                            if (dragOffsetY > 180f) onDismiss()
+                            if (dragOffsetY > 180f) currentOnDismiss()
                             dragOffsetY = 0f
                         },
                         onDragCancel = { dragOffsetY = 0f },
@@ -134,18 +136,18 @@ fun MediaPreviewDialog(
                     }
             ) {
                 if (isVideo || isAudio) {
-                    var isPlaying by remember(mediaUriOrUrl) { mutableStateOf(true) }
-                    var isMuted by remember(mediaUriOrUrl) { mutableStateOf(false) }
-                    var playbackSpeed by remember(mediaUriOrUrl) { mutableFloatStateOf(1f) }
-                    var isBuffering by remember(mediaUriOrUrl) { mutableStateOf(true) }
-                    var playbackError by remember(mediaUriOrUrl) { mutableStateOf<String?>(null) }
-                    var currentPosMs by remember(mediaUriOrUrl) { mutableLongStateOf(0L) }
-                    var durationMs by remember(mediaUriOrUrl) { mutableLongStateOf(0L) }
-                    var isSeeking by remember(mediaUriOrUrl) { mutableStateOf(false) }
-                    var seekFraction by remember(mediaUriOrUrl) { mutableFloatStateOf(0f) }
+                    var isPlaying by remember(isLocalContent) { mutableStateOf(true) }
+                    var isMuted by remember(isLocalContent) { mutableStateOf(false) }
+                    var playbackSpeed by remember(isLocalContent) { mutableFloatStateOf(1f) }
+                    var isBuffering by remember(isLocalContent) { mutableStateOf(true) }
+                    var playbackError by remember(isLocalContent) { mutableStateOf<String?>(null) }
+                    var currentPosMs by remember(isLocalContent) { mutableLongStateOf(0L) }
+                    var durationMs by remember(isLocalContent) { mutableLongStateOf(0L) }
+                    var isSeeking by remember(isLocalContent) { mutableStateOf(false) }
+                    var seekFraction by remember(isLocalContent) { mutableFloatStateOf(0f) }
                     val lifecycleOwner = LocalLifecycleOwner.current
 
-                    val exoPlayer = remember(mediaUriOrUrl) {
+                    val exoPlayer = remember(isLocalContent) {
                         val builder = ExoPlayer.Builder(context.applicationContext)
                             .setAudioAttributes(
                                 AudioAttributes.Builder()
@@ -156,14 +158,19 @@ fun MediaPreviewDialog(
                             )
                             .setHandleAudioBecomingNoisy(true)
                         if (!isLocalContent) {
+                            val host = runCatching { Uri.parse(mediaUriOrUrl).host.orEmpty().lowercase() }.getOrDefault("")
+                            val isIgHost = host.contains("instagram") || host.contains("fbcdn") || host.contains("cdninstagram")
                             val httpFactory = DefaultHttpDataSource.Factory()
                                 .setUserAgent("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36")
-                                .setDefaultRequestProperties(mapOf("Referer" to "https://www.instagram.com/"))
+                                .apply {
+                                    if (isIgHost) {
+                                        setDefaultRequestProperties(mapOf("Referer" to "https://www.instagram.com/"))
+                                    }
+                                }
                             builder.setMediaSourceFactory(DefaultMediaSourceFactory(httpFactory))
                         }
                         builder.build().apply {
                             repeatMode = Player.REPEAT_MODE_ONE
-                            setMediaItem(MediaItem.fromUri(Uri.parse(mediaUriOrUrl)))
                             addListener(object : Player.Listener {
                                 override fun onPlaybackStateChanged(playbackState: Int) {
                                     isBuffering = playbackState == Player.STATE_BUFFERING
@@ -181,12 +188,22 @@ fun MediaPreviewDialog(
                                     playbackError = "Unable to stream preview. You can still save to gallery."
                                 }
                             })
-                            prepare()
-                            if (initialPositionMs > 0L) {
-                                seekTo(initialPositionMs)
-                            }
-                            playWhenReady = true
                         }
+                    }
+
+                    LaunchedEffect(exoPlayer, mediaUriOrUrl) {
+                        isBuffering = true
+                        playbackError = null
+                        isSeeking = false
+                        seekFraction = 0f
+                        currentPosMs = initialPositionMs.coerceAtLeast(0L)
+                        durationMs = 0L
+                        exoPlayer.setMediaItem(MediaItem.fromUri(Uri.parse(mediaUriOrUrl)))
+                        exoPlayer.prepare()
+                        if (initialPositionMs > 0L) {
+                            exoPlayer.seekTo(initialPositionMs)
+                        }
+                        exoPlayer.playWhenReady = true
                     }
 
                     DisposableEffect(exoPlayer, lifecycleOwner) {
@@ -262,12 +279,13 @@ fun MediaPreviewDialog(
                                             if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
                                         },
                                         onDoubleTap = { tapOffset ->
-                                            if (tapOffset.x < size.width / 2f) {
-                                                exoPlayer.seekTo((exoPlayer.currentPosition - 10_000L).coerceAtLeast(0L))
+                                            val target = if (tapOffset.x < size.width / 2f) {
+                                                (exoPlayer.currentPosition - 10_000L).coerceAtLeast(0L)
                                             } else {
-                                                val target = (exoPlayer.currentPosition + 10_000L).coerceAtMost(durationMs.coerceAtLeast(0L))
-                                                exoPlayer.seekTo(target)
+                                                (exoPlayer.currentPosition + 10_000L).coerceAtMost(durationMs.coerceAtLeast(0L))
                                             }
+                                            exoPlayer.seekTo(target)
+                                            currentPosMs = target
                                         }
                                     )
                                 }
@@ -381,7 +399,9 @@ fun MediaPreviewDialog(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(6.dp))
                                             .clickable {
-                                                exoPlayer.seekTo((exoPlayer.currentPosition - 10_000L).coerceAtLeast(0L))
+                                                val target = (exoPlayer.currentPosition - 10_000L).coerceAtLeast(0L)
+                                                exoPlayer.seekTo(target)
+                                                currentPosMs = target
                                             }
                                             .padding(horizontal = 6.dp, vertical = 2.dp)
                                     )
@@ -420,6 +440,7 @@ fun MediaPreviewDialog(
                                             .clickable {
                                                 val target = (exoPlayer.currentPosition + 10_000L).coerceAtMost(durationMs.coerceAtLeast(0L))
                                                 exoPlayer.seekTo(target)
+                                                currentPosMs = target
                                             }
                                             .padding(horizontal = 6.dp, vertical = 2.dp)
                                     )
@@ -442,7 +463,16 @@ fun MediaPreviewDialog(
                                 detectTransformGestures { _, pan, zoom, _ ->
                                     val newScale = (scale * zoom).coerceIn(1f, 4f)
                                     scale = newScale
-                                    offset = if (newScale > 1f) offset + pan else Offset.Zero
+                                    if (newScale > 1f) {
+                                        val maxX = size.width * (newScale - 1f) / 2f
+                                        val maxY = size.height * (newScale - 1f) / 2f
+                                        offset = Offset(
+                                            x = (offset.x + pan.x).coerceIn(-maxX, maxX),
+                                            y = (offset.y + pan.y).coerceIn(-maxY, maxY)
+                                        )
+                                    } else {
+                                        offset = Offset.Zero
+                                    }
                                 }
                             }
                             .pointerInput(Unit) {

@@ -6,11 +6,10 @@ import io.github.omkarspace.koi.domain.model.Platform
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Pure, unit-testable parser for Instagram Carousels (mixed photos + videos), Posts,
@@ -35,21 +34,21 @@ object InstagramMediaParser {
         shortcode: String,
         sourceUrl: String
     ): List<MediaCandidate> {
-        val root = runCatching { lenientJson.parseToJsonElement(rawJson).jsonObject }.getOrNull()
+        val root = runCatching { lenientJson.parseToJsonElement(rawJson) as? JsonObject }.getOrNull()
             ?: return emptyList()
 
         // 1. Modern v1 API format: { "items": [ { "carousel_media": [...], ... } ] }
-        val firstItem = root["items"]?.jsonArray?.firstOrNull()?.jsonObject
+        val firstItem = root.arrOrNull("items")?.firstOrNull() as? JsonObject
         if (firstItem != null) {
             val fromV1 = parseV1MediaItem(firstItem, shortcode, sourceUrl)
             if (fromV1.isNotEmpty()) return fromV1
         }
 
         // 2. GraphQL format: { "graphql": { "shortcode_media": ... } } or { "data": { "xdt_shortcode_media": ... } }
-        val shortcodeMedia = root["graphql"]?.jsonObject?.get("shortcode_media")?.jsonObject
-            ?: root["data"]?.jsonObject?.get("xdt_shortcode_media")?.jsonObject
-            ?: root["data"]?.jsonObject?.get("shortcode_media")?.jsonObject
-            ?: root["shortcode_media"]?.jsonObject
+        val shortcodeMedia = root.objOrNull("graphql")?.objOrNull("shortcode_media")
+            ?: root.objOrNull("data")?.objOrNull("xdt_shortcode_media")
+            ?: root.objOrNull("data")?.objOrNull("shortcode_media")
+            ?: root.objOrNull("shortcode_media")
             ?: root.takeIf { it.containsKey("edge_sidecar_to_children") || it.containsKey("display_url") || it.containsKey("video_url") }
 
         if (shortcodeMedia != null) {
@@ -58,7 +57,7 @@ object InstagramMediaParser {
         }
 
         // 3. Direct carousel_media array at top level
-        val directCarousel = root["carousel_media"]?.jsonArray
+        val directCarousel = root.arrOrNull("carousel_media")
         if (directCarousel != null) {
             return parseV1MediaItem(root, shortcode, sourceUrl)
         }
@@ -75,24 +74,24 @@ object InstagramMediaParser {
         highlightId: String,
         sourceUrl: String
     ): List<MediaCandidate> {
-        val root = runCatching { lenientJson.parseToJsonElement(rawJson).jsonObject }.getOrNull()
+        val root = runCatching { lenientJson.parseToJsonElement(rawJson) as? JsonObject }.getOrNull()
             ?: return emptyList()
 
-        val reelObj: JsonObject? = root["reels"]?.jsonObject?.let { reelsMap ->
-            reelsMap["highlight:$highlightId"]?.jsonObject
-                ?: reelsMap.values.firstOrNull()?.jsonObject
-        } ?: root["reels_media"]?.jsonArray?.firstOrNull()?.jsonObject
+        val reelObj: JsonObject? = root.objOrNull("reels")?.let { reelsMap ->
+            reelsMap.objOrNull("highlight:$highlightId")
+                ?: reelsMap.values.firstOrNull() as? JsonObject
+        } ?: root.arrOrNull("reels_media")?.firstOrNull() as? JsonObject
 
-        val items = reelObj?.get("items")?.jsonArray ?: return emptyList()
-        val reelTitle = reelObj["title"]?.jsonPrimitive?.content?.trim()?.takeIf { it.isNotBlank() }
-        val reelOwner = reelObj["user"]?.jsonObject?.get("username")?.jsonPrimitive?.content?.trim()
+        val items = reelObj?.arrOrNull("items") ?: return emptyList()
+        val reelTitle = reelObj.strOrNull("title")?.trim()?.takeIf { it.isNotBlank() }
+        val reelOwner = reelObj.objOrNull("user")?.strOrNull("username")?.trim()
 
         val candidates = mutableListOf<MediaCandidate>()
-        items.forEachIndexed { idx, el ->
-            val itemObj = runCatching { el.jsonObject }.getOrNull() ?: return@forEachIndexed
-            val creator = itemObj["user"]?.jsonObject?.get("username")?.jsonPrimitive?.content?.trim()
+        items.forEachIndexed { _, el ->
+            val itemObj = el as? JsonObject ?: return@forEachIndexed
+            val creator = itemObj.objOrNull("user")?.strOrNull("username")?.trim()
                 ?: reelOwner
-            val caption = itemObj["caption"]?.jsonObject?.get("text")?.jsonPrimitive?.content?.trim()
+            val caption = itemObj.objOrNull("caption")?.strOrNull("text")?.trim()
                 ?: reelTitle
             val candidate = extractSingleV1Slide(
                 slideObj = itemObj,
@@ -124,23 +123,27 @@ object InstagramMediaParser {
 
         // Preserve escaped quotes inside captions (\\\" -> \") while unescaping structural JS quotes (\" -> ")
         val innerQuoteToken = "\uE001"
-        val singleUnescaped = html
-            .replace("\\\\\\\"", innerQuoteToken)
-            .replace("\\\"", "\"")
-            .replace(innerQuoteToken, "\\\"")
-            .replace("\\\\/", "/")
-            .replace("\\/", "/")
-            .replace("\\\\u0026", "&")
-            .replace("\\u0026", "&")
+        val singleUnescaped by lazy {
+            html
+                .replace("\\\\\\\"", innerQuoteToken)
+                .replace("\\\"", "\"")
+                .replace(innerQuoteToken, "\\\"")
+                .replace("\\\\/", "/")
+                .replace("\\/", "/")
+                .replace("\\\\u0026", "&")
+                .replace("\\u0026", "&")
+        }
 
         // Also keep double-escaped normalization fallback for doubly-encoded script blobs
-        val doubleUnescaped = html
-            .replace("\\\\\"", "\"")
-            .replace("\\\"", "\"")
-            .replace("\\\\/", "/")
-            .replace("\\/", "/")
-            .replace("\\\\u0026", "&")
-            .replace("\\u0026", "&")
+        val doubleUnescaped by lazy {
+            html
+                .replace("\\\\\"", "\"")
+                .replace("\\\"", "\"")
+                .replace("\\\\/", "/")
+                .replace("\\/", "/")
+                .replace("\\\\u0026", "&")
+                .replace("\\u0026", "&")
+        }
 
         val anchors = listOf(
             "\"shortcode_media\":",
@@ -149,8 +152,13 @@ object InstagramMediaParser {
             "\"carousel_media\":"
         )
 
-        val candidateSources = listOf(html, singleUnescaped, doubleUnescaped)
-        for (source in candidateSources) {
+        val candidateSources = sequenceOf(
+            { html },
+            { singleUnescaped },
+            { doubleUnescaped }
+        )
+        for (sourceProvider in candidateSources) {
+            val source = sourceProvider()
             for (anchor in anchors) {
                 var searchFrom = 0
                 while (true) {
@@ -176,7 +184,8 @@ object InstagramMediaParser {
         }
 
         // Single-item JSON fallback (if embed contains a single shortcode_media JSON)
-        for (source in candidateSources) {
+        for (sourceProvider in candidateSources) {
+            val source = sourceProvider()
             for (anchor in listOf("\"shortcode_media\":", "\"xdt_shortcode_media\":")) {
                 val idx = source.indexOf(anchor)
                 if (idx < 0) continue
@@ -215,14 +224,14 @@ object InstagramMediaParser {
         shortcode: String,
         sourceUrl: String
     ): List<MediaCandidate> {
-        val creator = itemObj["user"]?.jsonObject?.get("username")?.jsonPrimitive?.content?.trim()
-        val caption = itemObj["caption"]?.jsonObject?.get("text")?.jsonPrimitive?.content?.trim()
+        val creator = itemObj.objOrNull("user")?.strOrNull("username")?.trim()
+        val caption = itemObj.objOrNull("caption")?.strOrNull("text")?.trim()
 
-        val carouselArray = itemObj["carousel_media"]?.jsonArray
+        val carouselArray = itemObj.arrOrNull("carousel_media")
         if (carouselArray != null && carouselArray.isNotEmpty()) {
             val slides = mutableListOf<MediaCandidate>()
             carouselArray.forEach { el ->
-                val slideObj = runCatching { el.jsonObject }.getOrNull() ?: return@forEach
+                val slideObj = el as? JsonObject ?: return@forEach
                 val candidate = extractSingleV1Slide(
                     slideObj = slideObj,
                     shortcode = shortcode,
@@ -255,10 +264,10 @@ object InstagramMediaParser {
         creatorHandle: String?,
         sourceUrl: String
     ): MediaCandidate? {
-        val bestVideo = pickHighestResFromArray(slideObj["video_versions"]?.jsonArray)
+        val bestVideo = pickHighestResFromArray(slideObj.arrOrNull("video_versions"))
         val bestImage = pickHighestResFromArray(
-            slideObj["image_versions2"]?.jsonObject?.get("candidates")?.jsonArray
-        ) ?: slideObj["display_url"]?.jsonPrimitive?.content
+            slideObj.objOrNull("image_versions2")?.arrOrNull("candidates")
+        ) ?: slideObj.strOrNull("display_url")
             ?.let { cleanUrl(it) }
             ?.takeIf { it.startsWith("http") }
             ?.let { Triple(it, null, null) }
@@ -299,16 +308,16 @@ object InstagramMediaParser {
         shortcode: String,
         sourceUrl: String
     ): List<MediaCandidate> {
-        val creator = mediaObj["owner"]?.jsonObject?.get("username")?.jsonPrimitive?.content?.trim()
-        val caption = mediaObj["edge_media_to_caption"]?.jsonObject
-            ?.get("edges")?.jsonArray?.firstOrNull()?.jsonObject
-            ?.get("node")?.jsonObject?.get("text")?.jsonPrimitive?.content?.trim()
+        val creator = mediaObj.objOrNull("owner")?.strOrNull("username")?.trim()
+        val caption = (mediaObj.objOrNull("edge_media_to_caption")
+            ?.arrOrNull("edges")?.firstOrNull() as? JsonObject)
+            ?.objOrNull("node")?.strOrNull("text")?.trim()
 
-        val sidecarEdges = mediaObj["edge_sidecar_to_children"]?.jsonObject?.get("edges")?.jsonArray
+        val sidecarEdges = mediaObj.objOrNull("edge_sidecar_to_children")?.arrOrNull("edges")
         if (sidecarEdges != null && sidecarEdges.isNotEmpty()) {
             val slides = mutableListOf<MediaCandidate>()
             sidecarEdges.forEach { el ->
-                val node = runCatching { el.jsonObject["node"]?.jsonObject }.getOrNull() ?: return@forEach
+                val node = (el as? JsonObject)?.objOrNull("node") ?: return@forEach
                 val candidate = extractSingleGraphqlNode(
                     node = node,
                     shortcode = shortcode,
@@ -341,24 +350,24 @@ object InstagramMediaParser {
         creatorHandle: String?,
         sourceUrl: String
     ): MediaCandidate? {
-        val videoUrl = node["video_url"]?.jsonPrimitive?.content?.let { cleanUrl(it) }
+        val videoUrl = node.strOrNull("video_url")?.let { cleanUrl(it) }
             ?.takeIf { it.startsWith("http") && !isJunkInstagramUrl(it) }
-            ?: pickHighestResFromArray(node["video_versions"]?.jsonArray)?.first
+            ?: pickHighestResFromArray(node.arrOrNull("video_versions"))?.first
 
-        val bestDisplayRes = node["display_resources"]?.jsonArray
-            ?.mapNotNull { runCatching { it.jsonObject }.getOrNull() }
-            ?.maxByOrNull { it["config_width"]?.jsonPrimitive?.intOrNull ?: 0 }
-            ?.get("src")?.jsonPrimitive?.content?.let { cleanUrl(it) }
+        val bestDisplayRes = node.arrOrNull("display_resources")
+            ?.mapNotNull { it as? JsonObject }
+            ?.maxByOrNull { it.intOrNull("config_width") ?: 0 }
+            ?.strOrNull("src")?.let { cleanUrl(it) }
 
         val imageUrl = (bestDisplayRes
-            ?: node["display_url"]?.jsonPrimitive?.content?.let { cleanUrl(it) }
-            ?: pickHighestResFromArray(node["image_versions2"]?.jsonObject?.get("candidates")?.jsonArray)?.first)
+            ?: node.strOrNull("display_url")?.let { cleanUrl(it) }
+            ?: pickHighestResFromArray(node.objOrNull("image_versions2")?.arrOrNull("candidates"))?.first)
             ?.takeIf { it.startsWith("http") && !isJunkInstagramUrl(it) }
 
-        val isVideo = node["is_video"]?.jsonPrimitive?.booleanOrNull == true || videoUrl != null
-        val dims = node["dimensions"]?.jsonObject
-        val w = dims?.get("width")?.jsonPrimitive?.intOrNull
-        val h = dims?.get("height")?.jsonPrimitive?.intOrNull
+        val isVideo = node.boolOrNull("is_video") == true || videoUrl != null
+        val dims = node.objOrNull("dimensions")
+        val w = dims?.intOrNull("width")
+        val h = dims?.intOrNull("height")
 
         return when {
             isVideo && videoUrl != null -> MediaCandidate(
@@ -394,12 +403,12 @@ object InstagramMediaParser {
     private fun pickHighestResFromArray(array: JsonArray?): Triple<String, Int?, Int?>? {
         if (array == null || array.isEmpty()) return null
         val parsed = array.mapNotNull { el ->
-            val obj = runCatching { el.jsonObject }.getOrNull() ?: return@mapNotNull null
-            val url = obj["url"]?.jsonPrimitive?.content?.let { cleanUrl(it) }
+            val obj = el as? JsonObject ?: return@mapNotNull null
+            val url = obj.strOrNull("url")?.let { cleanUrl(it) }
                 ?.takeIf { it.startsWith("http") && !isJunkInstagramUrl(it) }
                 ?: return@mapNotNull null
-            val w = obj["width"]?.jsonPrimitive?.intOrNull
-            val h = obj["height"]?.jsonPrimitive?.intOrNull
+            val w = obj.intOrNull("width")
+            val h = obj.intOrNull("height")
             Triple(url, w, h)
         }
         return parsed.maxByOrNull { (it.second ?: 0) * (it.third ?: 1) } ?: parsed.firstOrNull()
@@ -409,11 +418,17 @@ object InstagramMediaParser {
         return url
             .replace("\\\\/", "/")
             .replace("\\/", "/")
-            .replace("\\u0026", "&")
             .replace("\\\\u0026", "&")
+            .replace("\\u0026", "&")
             .replace("&amp;", "&")
             .trim()
     }
+
+    private fun JsonObject.objOrNull(key: String): JsonObject? = this[key] as? JsonObject
+    private fun JsonObject.arrOrNull(key: String): JsonArray? = this[key] as? JsonArray
+    private fun JsonObject.strOrNull(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
+    private fun JsonObject.intOrNull(key: String): Int? = (this[key] as? JsonPrimitive)?.intOrNull
+    private fun JsonObject.boolOrNull(key: String): Boolean? = (this[key] as? JsonPrimitive)?.booleanOrNull
 
     private fun extractBalancedJsonFragment(text: String, startIndex: Int): String? {
         if (startIndex !in text.indices) return null

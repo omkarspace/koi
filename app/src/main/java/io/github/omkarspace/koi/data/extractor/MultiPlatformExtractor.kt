@@ -11,11 +11,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
@@ -109,16 +109,16 @@ class MultiPlatformExtractor(
     internal fun parseXTwitterJson(body: String, parsedUrl: ParsedUrl): Result<List<MediaCandidate>> {
         val root = runCatching { json.parseToJsonElement(body) as? JsonObject }.getOrNull()
             ?: return Result.failure(CustomThrowable(AppError.ParserOutdated))
-        val caption = (root["text"] as? kotlinx.serialization.json.JsonPrimitive)?.content
-        val creator = (root["user_screen_name"] as? kotlinx.serialization.json.JsonPrimitive)?.content
-        val mediaExtended = root["media_extended"] as? kotlinx.serialization.json.JsonArray
+        val caption = root.strOrNull("text")
+        val creator = root.strOrNull("user_screen_name")
+        val mediaExtended = root.arrOrNull("media_extended")
             ?: return Result.failure(CustomThrowable(AppError.PostNotFound))
 
         val candidates = mediaExtended.mapIndexedNotNull { idx, elem ->
             val obj = elem as? JsonObject ?: return@mapIndexedNotNull null
-            val url = (obj["url"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: return@mapIndexedNotNull null
-            val typeStr = (obj["type"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.lowercase() ?: "image"
-            val thumb = (obj["thumbnail_url"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+            val url = obj.strOrNull("url") ?: return@mapIndexedNotNull null
+            val typeStr = obj.strOrNull("type")?.lowercase() ?: "image"
+            val thumb = obj.strOrNull("thumbnail_url")
             MediaCandidate(
                 shortcode = parsedUrl.shortcode,
                 slideIndex = idx,
@@ -153,15 +153,15 @@ class MultiPlatformExtractor(
     internal fun parseRedditJson(body: String, parsedUrl: ParsedUrl): Result<List<MediaCandidate>> {
         val parsedRoot = runCatching { json.parseToJsonElement(body) }.getOrNull()
             ?: return Result.failure(CustomThrowable(AppError.ParserOutdated))
-        val listing = (parsedRoot as? kotlinx.serialization.json.JsonArray)?.firstOrNull() as? JsonObject
-        val postData = (listing?.get("data") as? JsonObject)
-            ?.get("children")?.let { it as? kotlinx.serialization.json.JsonArray }
+        val listing = (parsedRoot as? JsonArray)?.firstOrNull() as? JsonObject
+        val postData = listing?.objOrNull("data")
+            ?.arrOrNull("children")
             ?.firstOrNull()?.let { it as? JsonObject }
-            ?.get("data") as? JsonObject
+            ?.objOrNull("data")
             ?: return Result.failure(CustomThrowable(AppError.PostNotFound))
 
-        val title = postData["title"]?.jsonPrimitive?.content
-        val author = postData["author"]?.jsonPrimitive?.content
+        val title = postData.strOrNull("title")
+        val author = postData.strOrNull("author")
 
         val directCandidates = extractRedditCandidatesFromPostData(postData, parsedUrl, title, author)
         if (directCandidates.isNotEmpty()) {
@@ -169,7 +169,7 @@ class MultiPlatformExtractor(
         }
 
         // Crosspost fallback: media often resides inside crosspost_parent_list[0]
-        val crosspostParent = postData["crosspost_parent_list"]?.jsonArray?.firstOrNull()?.jsonObject
+        val crosspostParent = postData.arrOrNull("crosspost_parent_list")?.firstOrNull() as? JsonObject
         if (crosspostParent != null) {
             val crosspostCandidates = extractRedditCandidatesFromPostData(crosspostParent, parsedUrl, title, author)
             if (crosspostCandidates.isNotEmpty()) {
@@ -186,12 +186,12 @@ class MultiPlatformExtractor(
         title: String?,
         author: String?
     ): List<MediaCandidate> {
-        val thumb = postData["thumbnail"]?.jsonPrimitive?.content?.takeIf { it.startsWith("http") }
+        val thumb = postData.strOrNull("thumbnail")?.takeIf { it.startsWith("http") }
 
         // 1. Reddit DASH video + companion audio
-        val videoUrl = postData["secure_media"]?.jsonObject
-            ?.get("reddit_video")?.jsonObject
-            ?.get("fallback_url")?.jsonPrimitive?.content
+        val videoUrl = postData.objOrNull("secure_media")
+            ?.objOrNull("reddit_video")
+            ?.strOrNull("fallback_url")
             ?.replace("&amp;", "&")
         if (!videoUrl.isNullOrBlank()) {
             val basePath = videoUrl.substringBeforeLast("/")
@@ -213,20 +213,20 @@ class MultiPlatformExtractor(
         }
 
         // 2. Reddit Multi-Image / Animated Gallery (is_gallery + gallery_data + media_metadata)
-        val isGallery = postData["is_gallery"]?.jsonPrimitive?.booleanOrNull == true
-        val mediaMetadata = postData["media_metadata"]?.jsonObject
+        val isGallery = postData.boolOrNull("is_gallery") == true
+        val mediaMetadata = postData.objOrNull("media_metadata")
         if (isGallery && mediaMetadata != null) {
-            val orderedIds = postData["gallery_data"]?.jsonObject
-                ?.get("items")?.jsonArray
-                ?.mapNotNull { it.jsonObject["media_id"]?.jsonPrimitive?.content }
+            val orderedIds = postData.objOrNull("gallery_data")
+                ?.arrOrNull("items")
+                ?.mapNotNull { (it as? JsonObject)?.strOrNull("media_id") }
                 ?.takeIf { it.isNotEmpty() }
                 ?: mediaMetadata.keys.toList()
 
             val galleryCandidates = orderedIds.mapIndexedNotNull { idx, mediaId ->
-                val meta = mediaMetadata[mediaId]?.jsonObject ?: return@mapIndexedNotNull null
-                val source = meta["s"]?.jsonObject ?: return@mapIndexedNotNull null
-                val mp4Url = source["mp4"]?.jsonPrimitive?.content?.replace("&amp;", "&")
-                val imageUrl = (source["u"] ?: source["gif"])?.jsonPrimitive?.content?.replace("&amp;", "&")
+                val meta = mediaMetadata.objOrNull(mediaId) ?: return@mapIndexedNotNull null
+                val source = meta.objOrNull("s") ?: return@mapIndexedNotNull null
+                val mp4Url = source.strOrNull("mp4")?.replace("&amp;", "&")
+                val imageUrl = (source.strOrNull("u") ?: source.strOrNull("gif"))?.replace("&amp;", "&")
                 val resolvedUrl = mp4Url ?: imageUrl ?: return@mapIndexedNotNull null
                 val mediaType = if (mp4Url != null) MediaType.VIDEO else MediaType.IMAGE
                 MediaCandidate(
@@ -245,7 +245,7 @@ class MultiPlatformExtractor(
         }
 
         // 3. Direct image or animated GIF post
-        val directUrl = postData["url_overridden_by_dest"]?.jsonPrimitive?.content
+        val directUrl = postData.strOrNull("url_overridden_by_dest")
             ?.replace("&amp;", "&")
         val lowerPath = directUrl?.substringBefore("?")?.lowercase().orEmpty()
         if (!directUrl.isNullOrBlank() && (
@@ -306,13 +306,13 @@ class MultiPlatformExtractor(
         val data = root["data"] as? JsonObject
             ?: return Result.failure(CustomThrowable(AppError.PostNotFound))
 
-        val cover = (data["cover"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.takeIf { it.startsWith("http") }
-        val title = (data["title"] as? kotlinx.serialization.json.JsonPrimitive)?.content
-        val author = (data["author"] as? JsonObject)?.get("unique_id")?.let { it as? kotlinx.serialization.json.JsonPrimitive }?.content
+        val cover = data.strOrNull("cover")?.takeIf { it.startsWith("http") }
+        val title = data.strOrNull("title")
+        val author = data.objOrNull("author")?.strOrNull("unique_id")
 
         // 1. TikTok Photo Slideshow (data.images array)
-        val images = (data["images"] as? kotlinx.serialization.json.JsonArray)
-            ?.mapNotNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.content?.takeIf { url -> url.startsWith("http") } }
+        val images = data.arrOrNull("images")
+            ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.takeIf { url -> url.startsWith("http") } }
             .orEmpty()
         if (images.isNotEmpty()) {
             val candidates = images.mapIndexed { idx, imgUrl ->
@@ -332,8 +332,8 @@ class MultiPlatformExtractor(
         }
 
         // 2. TikTok Video (HD / SD without watermark)
-        val hdPlay = data["hdplay"]?.jsonPrimitive?.content?.takeIf { it.startsWith("http") }
-        val sdPlay = data["play"]?.jsonPrimitive?.content?.takeIf { it.startsWith("http") }
+        val hdPlay = data.strOrNull("hdplay")?.takeIf { it.startsWith("http") }
+        val sdPlay = data.strOrNull("play")?.takeIf { it.startsWith("http") }
         val chosen = if (preferDataSaver) (sdPlay ?: hdPlay) else (hdPlay ?: sdPlay)
         if (!chosen.isNullOrBlank()) {
             return Result.success(
@@ -447,23 +447,23 @@ class MultiPlatformExtractor(
     internal fun parseBlueskyThreadJson(body: String, parsedUrl: ParsedUrl): Result<List<MediaCandidate>> {
         val root = runCatching { json.parseToJsonElement(body) as? JsonObject }.getOrNull()
             ?: return Result.failure(CustomThrowable(AppError.ParserOutdated))
-        val post = root["thread"]?.jsonObject?.get("post")?.jsonObject
+        val post = root.objOrNull("thread")?.objOrNull("post")
             ?: return Result.failure(CustomThrowable(AppError.PostNotFound))
-        val author = post["author"]?.jsonObject?.get("handle")?.jsonPrimitive?.content
-        val caption = post["record"]?.jsonObject?.get("text")?.jsonPrimitive?.content
-        val embed = post["embed"]?.jsonObject ?: return Result.failure(CustomThrowable(AppError.PostNotFound))
+        val author = post.objOrNull("author")?.strOrNull("handle")
+        val caption = post.objOrNull("record")?.strOrNull("text")
+        val embed = post.objOrNull("embed") ?: return Result.failure(CustomThrowable(AppError.PostNotFound))
 
         val candidates = mutableListOf<MediaCandidate>()
 
         fun collectImages(embedObj: JsonObject) {
-            val images = embedObj["images"]?.jsonArray ?: return
+            val images = embedObj.arrOrNull("images") ?: return
             images.forEach { el ->
                 val imgObj = el as? JsonObject ?: return@forEach
-                val fullsize = imgObj["fullsize"]?.jsonPrimitive?.content
-                    ?: imgObj["thumb"]?.jsonPrimitive?.content
+                val fullsize = imgObj.strOrNull("fullsize")
+                    ?: imgObj.strOrNull("thumb")
                     ?: return@forEach
-                val thumb = imgObj["thumb"]?.jsonPrimitive?.content ?: fullsize
-                val alt = imgObj["alt"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
+                val thumb = imgObj.strOrNull("thumb") ?: fullsize
+                val alt = imgObj.strOrNull("alt")?.takeIf { it.isNotBlank() }
                 candidates.add(
                     MediaCandidate(
                         shortcode = parsedUrl.shortcode,
@@ -482,29 +482,16 @@ class MultiPlatformExtractor(
 
         collectImages(embed)
         // Quoted/recordWithMedia embeds wrap media inside `embed.media`
-        embed["media"]?.jsonObject?.let { mediaObj ->
+        embed.objOrNull("media")?.let { mediaObj ->
             collectImages(mediaObj)
         }
 
-        // Video playlist embed
-        val videoPlaylist = embed["playlist"]?.jsonPrimitive?.content
-            ?: embed["media"]?.jsonObject?.get("playlist")?.jsonPrimitive?.content
+        // Video playlist embed: do not emit HLS .m3u8 playlists as direct MP4 downloads;
+        // let YtDlpEngine handle Bluesky videos so FFmpeg muxes segments cleanly.
+        val videoPlaylist = embed.strOrNull("playlist")
+            ?: embed.objOrNull("media")?.strOrNull("playlist")
         if (!videoPlaylist.isNullOrBlank() && candidates.isEmpty()) {
-            val thumb = embed["thumbnail"]?.jsonPrimitive?.content
-                ?: embed["media"]?.jsonObject?.get("thumbnail")?.jsonPrimitive?.content
-            candidates.add(
-                MediaCandidate(
-                    shortcode = parsedUrl.shortcode,
-                    slideIndex = 0,
-                    mediaType = MediaType.VIDEO,
-                    downloadUrl = videoPlaylist,
-                    thumbnailUrl = thumb,
-                    caption = caption,
-                    creatorHandle = author,
-                    platform = Platform.BLUESKY,
-                    sourceUrl = parsedUrl.canonicalUrl
-                )
-            )
+            return Result.failure(CustomThrowable(AppError.ParserOutdated))
         }
 
         return if (candidates.isNotEmpty()) Result.success(candidates)
@@ -605,4 +592,9 @@ class MultiPlatformExtractor(
         val m = pattern.matcher(text)
         return if (m.find()) m.group(1)?.trim() else null
     }
+
+    private fun JsonObject.objOrNull(key: String): JsonObject? = this[key] as? JsonObject
+    private fun JsonObject.arrOrNull(key: String): JsonArray? = this[key] as? JsonArray
+    private fun JsonObject.strOrNull(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
+    private fun JsonObject.boolOrNull(key: String): Boolean? = (this[key] as? JsonPrimitive)?.booleanOrNull
 }

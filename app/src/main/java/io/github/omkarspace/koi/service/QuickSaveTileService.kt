@@ -20,6 +20,14 @@ class QuickSaveTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
+        if (isLocked) {
+            unlockAndRun { launchQuickPaste() }
+        } else {
+            launchQuickPaste()
+        }
+    }
+
+    private fun launchQuickPaste() {
         val intent = Intent(this, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             putExtra(MainActivity.EXTRA_QUICK_PASTE, true)

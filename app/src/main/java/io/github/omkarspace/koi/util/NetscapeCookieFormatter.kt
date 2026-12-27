@@ -64,8 +64,8 @@ object NetscapeCookieFormatter {
             rawHeader.split(";").forEach { part ->
                 val idx = part.indexOf('=')
                 if (idx <= 0) return@forEach
-                val name = part.substring(0, idx).trim()
-                val value = part.substring(idx + 1).trim()
+                val name = part.substring(0, idx).trim().replace("\r", "").replace("\n", "").replace("\t", "")
+                val value = part.substring(idx + 1).trim().replace("\r", "").replace("\n", "").replace("\t", "")
                 if (name.isBlank() || value.isBlank()) return@forEach
                 val dedupeKey = "$host|$name"
                 if (seenKeys.add(dedupeKey)) {
@@ -89,8 +89,10 @@ object NetscapeCookieFormatter {
         fun ingest(text: String) {
             text.lineSequence().forEach { rawLine ->
                 val line = rawLine.trim()
-                if (line.isBlank() || line.startsWith("#")) return@forEach
-                val cols = line.split('\t')
+                val isHttpOnly = line.startsWith("#HttpOnly_")
+                if (line.isBlank() || (line.startsWith("#") && !isHttpOnly)) return@forEach
+                val parseTarget = if (isHttpOnly) line.removePrefix("#HttpOnly_") else line
+                val cols = parseTarget.split('\t')
                 if (cols.size >= 7) {
                     val key = "${cols[0]}|${cols[5]}"
                     rowsByKey[key] = line
@@ -115,16 +117,21 @@ object NetscapeCookieFormatter {
     fun extractCookieHeaderForDomain(netscapeText: String, targetDomain: String): Pair<String, String?>? {
         if (netscapeText.isBlank()) return null
         val needle = targetDomain.removePrefix(".").lowercase()
+        val nowEpochSec = System.currentTimeMillis() / 1000L
         val cookies = LinkedHashMap<String, String>()
         netscapeText.lineSequence().forEach { rawLine ->
             val line = rawLine.trim()
-            if (line.isBlank() || line.startsWith("#")) return@forEach
-            val cols = line.split('\t')
+            val isHttpOnly = line.startsWith("#HttpOnly_")
+            if (line.isBlank() || (line.startsWith("#") && !isHttpOnly)) return@forEach
+            val parseTarget = if (isHttpOnly) line.removePrefix("#HttpOnly_") else line
+            val cols = parseTarget.split('\t')
             if (cols.size >= 7) {
+                val expiry = cols[4].trim().toLongOrNull() ?: 0L
+                if (expiry > 0L && expiry < nowEpochSec) return@forEach
                 val domain = cols[0].trim().removePrefix(".").lowercase()
                 if (domain == needle || domain.endsWith(".$needle")) {
-                    val name = cols[5].trim()
-                    val value = cols[6].trim()
+                    val name = cols[5].trim().replace("\r", "").replace("\n", "").replace("\t", "")
+                    val value = cols[6].trim().replace("\r", "").replace("\n", "").replace("\t", "")
                     if (name.isNotBlank() && value.isNotBlank()) {
                         cookies[name] = value
                     }
@@ -139,14 +146,14 @@ object NetscapeCookieFormatter {
 
     internal fun extractCookieDomain(urlOrHost: String): String {
         val stripped = urlOrHost
+            .trim()
+            .lowercase()
             .removePrefix("https://")
             .removePrefix("http://")
             .substringBefore("/")
             .substringBefore(":")
             .removePrefix("www.")
             .removePrefix("m.")
-            .trim()
-            .lowercase()
         return if (stripped.startsWith(".")) stripped else ".$stripped"
     }
 }

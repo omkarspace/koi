@@ -1,10 +1,12 @@
 package io.github.omkarspace.koi.ui.components
 
 import android.annotation.SuppressLint
+import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -36,7 +38,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,15 +72,8 @@ fun CookieWebViewDialog(
     var statusText by remember { mutableStateOf("Sign in below, then tap SAVE COOKIES.") }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
 
-    DisposableEffect(Unit) {
-        onDispose {
-            webViewRef?.apply {
-                stopLoading()
-                loadUrl("about:blank")
-                destroy()
-            }
-            webViewRef = null
-        }
+    BackHandler(enabled = webViewRef?.canGoBack() == true) {
+        webViewRef?.goBack()
     }
 
     Dialog(
@@ -204,12 +198,17 @@ fun CookieWebViewDialog(
                             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
+                            settings.allowFileAccess = false
+                            settings.allowContentAccess = false
                             settings.userAgentString = AppConfig.MOBILE_BROWSER_USER_AGENT
                             webViewClient = object : WebViewClient() {
                                 override fun shouldOverrideUrlLoading(
                                     view: WebView?,
                                     request: WebResourceRequest?
-                                ): Boolean = false
+                                ): Boolean {
+                                    val scheme = request?.url?.scheme?.lowercase()
+                                    return scheme != "http" && scheme != "https"
+                                }
 
                                 override fun onPageFinished(view: WebView?, url: String?) {
                                     statusText = "Signed in? Tap SAVE COOKIES (${selectedSite.label})"
@@ -217,6 +216,13 @@ fun CookieWebViewDialog(
                             }
                             loadUrl(selectedSite.loginUrl)
                         }
+                    },
+                    onRelease = { view ->
+                        view.stopLoading()
+                        view.loadUrl("about:blank")
+                        (view.parent as? ViewGroup)?.removeView(view)
+                        view.destroy()
+                        if (webViewRef === view) webViewRef = null
                     },
                     modifier = Modifier
                         .fillMaxWidth()

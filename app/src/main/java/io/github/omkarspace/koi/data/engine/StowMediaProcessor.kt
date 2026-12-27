@@ -5,11 +5,16 @@ import android.content.Context
 import android.content.Intent
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import io.github.omkarspace.koi.util.ExtractionLogger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.UUID
 
 enum class ShareReadyPreset(
     val label: String,
@@ -89,7 +94,8 @@ class StowMediaProcessor(
             if (System.currentTimeMillis() - old.lastModified() > 30 * 60 * 1000L) old.delete()
         }
 
-        val inputFile = File(workDir, "in_${System.currentTimeMillis()}.tmp")
+        val inputFile = File(workDir, "in_${UUID.randomUUID()}.tmp")
+        var proc: Process? = null
         try {
             val uri = Uri.parse(sourceUri)
             context.contentResolver.openInputStream(uri)?.use { input ->
@@ -98,7 +104,17 @@ class StowMediaProcessor(
 
             val detectedDuration = durationSecHint.takeIf { it > 0 } ?: probeDurationSec(inputFile)
             val safeName = baseTitle.replace(Regex("""[^A-Za-z0-9_\- ]"""), "").trim().take(36).ifBlank { "Koi_Clip" }
-            val outName = "${safeName}_${preset.badge.lowercase()}.${preset.outputExt}"
+            val resolvedExt = if (preset == ShareReadyPreset.CLEAN_SHARE) {
+                resolveSourceExtension(uri) ?: preset.outputExt
+            } else {
+                preset.outputExt
+            }
+            val resolvedMime = if (preset == ShareReadyPreset.CLEAN_SHARE) {
+                MimeTypeMap.getSingleton().getMimeTypeFromExtension(resolvedExt) ?: preset.mimeType
+            } else {
+                preset.mimeType
+            }
+            val outName = "${safeName}_${preset.badge.lowercase()}_${UUID.randomUUID().toString().take(8)}.$resolvedExt"
             val outFile = File(workDir, outName)
             if (outFile.exists()) outFile.delete()
 
@@ -107,15 +123,26 @@ class StowMediaProcessor(
                 inputPath = inputFile.absolutePath,
                 outputPath = outFile.absolutePath,
                 preset = preset,
-                durationSec = detectedDuration
+                durationSec = detectedDuration,
+                outputExt = resolvedExt
             )
 
             ExtractionLogger.log("FFMPEG", "Running ${preset.badge} on ${inputFile.length() / 1024}KB (${detectedDuration}s)")
             val pb = ProcessBuilder(args).redirectErrorStream(true)
             ffmpegResolved.second?.let { pb.environment()["LD_LIBRARY_PATH"] = it }
-            val proc = pb.start()
-            val logTail = proc.inputStream.bufferedReader().use { it.readText().takeLast(400) }
+            proc = pb.start()
+            val tailBuf = ArrayDeque<String>(64)
+            proc.inputStream.bufferedReader().use { reader ->
+                while (true) {
+                    currentCoroutineContext().ensureActive()
+                    val line = reader.readLine() ?: break
+                    if (tailBuf.size >= 40) tailBuf.removeFirst()
+                    tailBuf.addLast(line)
+                }
+            }
+            currentCoroutineContext().ensureActive()
             val exitCode = proc.waitFor()
+            val logTail = tailBuf.joinToString("\n").takeLast(400)
 
             if (exitCode != 0 || !outFile.exists() || outFile.length() == 0L) {
                 ExtractionLogger.log("FFMPEG", "Failed (exit=$exitCode): $logTail")
@@ -128,15 +155,30 @@ class StowMediaProcessor(
                     file = outFile,
                     fileName = outName,
                     sizeBytes = outFile.length(),
-                    mimeType = preset.mimeType
+                    mimeType = resolvedMime
                 )
             )
+        } catch (ce: CancellationException) {
+            proc?.let { if (it.isAlive) it.destroyForcibly() }
+            throw ce
         } catch (e: Exception) {
             ExtractionLogger.log("FFMPEG", "Error: ${e.message}")
             Result.failure(e)
         } finally {
+            proc?.let { if (it.isAlive) it.destroyForcibly() }
             inputFile.delete()
         }
+    }
+
+    private fun resolveSourceExtension(uri: Uri): String? {
+        val fromMime = context.contentResolver.getType(uri)
+            ?.let { MimeTypeMap.getSingleton().getExtensionFromMimeType(it) }
+            ?.lowercase()
+            ?.takeIf { it.isNotBlank() }
+        if (fromMime != null) return fromMime
+        val fromPath = uri.lastPathSegment?.substringAfterLast('.', "")?.lowercase()
+            ?.takeIf { it.isNotBlank() && it.length <= 5 && it.all { ch -> ch.isLetterOrDigit() } }
+        return fromPath
     }
 
     private fun buildFfmpegArgs(
@@ -144,16 +186,25 @@ class StowMediaProcessor(
         inputPath: String,
         outputPath: String,
         preset: ShareReadyPreset,
-        durationSec: Int
+        durationSec: Int,
+        outputExt: String = preset.outputExt
     ): List<String> {
         return when (preset) {
-            ShareReadyPreset.CLEAN_SHARE -> listOf(
-                ffmpegPath, "-y", "-i", inputPath,
-                "-map_metadata", "-1",
-                "-c", "copy",
-                "-movflags", "+faststart",
-                outputPath
-            )
+            ShareReadyPreset.CLEAN_SHARE -> buildList {
+                add(ffmpegPath)
+                add("-y")
+                add("-i")
+                add(inputPath)
+                add("-map_metadata")
+                add("-1")
+                add("-c")
+                add("copy")
+                if (outputExt.lowercase() in setOf("mp4", "m4a", "mov")) {
+                    add("-movflags")
+                    add("+faststart")
+                }
+                add(outputPath)
+            }
             ShareReadyPreset.DISCORD_10MB -> {
                 val vBitrate = computeTargetVideoBitrateKbps(durationSec, targetMb = 9.2, audioKbps = 96)
                 val scale = if (vBitrate < 700) "scale='min(854,iw)':-2" else "scale='min(1280,iw)':-2"

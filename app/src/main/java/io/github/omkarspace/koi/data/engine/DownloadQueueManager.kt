@@ -92,6 +92,7 @@ class DownloadQueueManager(
     private val dbMutex = Mutex()
     private val runningTaskIds = mutableSetOf<String>()
     private val activeWorkerJobs = ConcurrentHashMap<String, Job>()
+    private val activeProcessIds = ConcurrentHashMap<String, String>()
     private val taskRunTokens = ConcurrentHashMap<String, Long>()
     private val runTokenCounter = AtomicLong(0L)
     private val pausedTaskIds = ConcurrentHashMap.newKeySet<String>()
@@ -231,25 +232,25 @@ class DownloadQueueManager(
         applicationScope.launch(Dispatchers.IO) {
             dbMutex.withLock {
                 try {
-                    // Never resurrect a task that was already removed from the in-memory queue
-                    if (_tasks.value.none { it.id == task.id }) return@withLock
+                    // Fetch latest in-memory snapshot; never resurrect removed tasks or overwrite newer state
+                    val current = _tasks.value.find { it.id == task.id } ?: return@withLock
                     queueTaskDao.upsert(
                         QueueTaskEntity(
-                            id = task.id,
-                            mediaInfoJson = json.encodeToString(task.mediaInfo),
-                            formatJson = json.encodeToString(task.format),
-                            embedSubtitles = task.embedSubtitles,
-                            embedThumbnail = task.embedThumbnail,
-                            incognito = task.incognito,
-                            status = task.status.name,
-                            percent = task.percent,
-                            savedUri = task.savedUri,
-                            savedFileName = task.savedFileName,
-                            errorMessage = task.errorMessage,
-                            createdAtMs = task.createdAtMs,
-                            directCandidateJson = task.directCandidate?.let { json.encodeToString(it) },
-                            groupId = task.groupId,
-                            groupTitle = task.groupTitle
+                            id = current.id,
+                            mediaInfoJson = json.encodeToString(current.mediaInfo),
+                            formatJson = json.encodeToString(current.format),
+                            embedSubtitles = current.embedSubtitles,
+                            embedThumbnail = current.embedThumbnail,
+                            incognito = current.incognito,
+                            status = current.status.name,
+                            percent = current.percent,
+                            savedUri = current.savedUri,
+                            savedFileName = current.savedFileName,
+                            errorMessage = current.errorMessage,
+                            createdAtMs = current.createdAtMs,
+                            directCandidateJson = current.directCandidate?.let { json.encodeToString(it) },
+                            groupId = current.groupId,
+                            groupTitle = current.groupTitle
                         )
                     )
                 } catch (_: Exception) {}
@@ -404,7 +405,9 @@ class DownloadQueueManager(
 
     private fun launchDownloadWorker(task: QueueTask) {
         val runToken = runTokenCounter.incrementAndGet()
+        val processId = "${task.id}_$runToken"
         taskRunTokens[task.id] = runToken
+        activeProcessIds[task.id] = processId
         val job = applicationScope.launch(Dispatchers.IO) {
             try {
                 val current = _tasks.value.find { it.id == task.id }
@@ -434,10 +437,9 @@ class DownloadQueueManager(
                         embedThumbnail = task.embedThumbnail,
                         incognito = task.incognito,
                         resumeExisting = resumeExisting,
+                        processId = processId,
                         shouldPreserveTempDir = {
-                            task.id in pausedTaskIds ||
-                                task.id in resumePartTaskIds ||
-                                taskRunTokens[task.id] != runToken
+                            task.id in pausedTaskIds || task.id in resumePartTaskIds
                         }
                     ) { pct, speed, eta, phase ->
                         val now = System.currentTimeMillis()
@@ -481,6 +483,7 @@ class DownloadQueueManager(
                         )
                     }
                 } else {
+                    NotificationHelper.cancelTaskProgress(context, task.id)
                     val appErr = (result.exceptionOrNull() as? CustomThrowable)?.appError
                     when (appErr) {
                         is AppError.WifiOnlyBlocked -> {
@@ -557,6 +560,7 @@ class DownloadQueueManager(
                 NotificationHelper.cancelTaskProgress(context, task.id)
             } finally {
                 lastUiUpdateMs.remove(task.id)
+                activeProcessIds.remove(task.id, processId)
                 activeWorkerJobs.remove(task.id)
                 dispatchMutex.withLock {
                     runningTaskIds.remove(task.id)
@@ -604,7 +608,15 @@ class DownloadQueueManager(
             )
         }
         currentCoroutineContext().ensureActive()
-        if (res.isFailure) return Result.failure(res.exceptionOrNull() ?: IllegalStateException("Slide download failed"))
+        if (res.isFailure) {
+            val err = res.exceptionOrNull()
+            val mapped = if (err is CustomThrowable) {
+                err
+            } else {
+                CustomThrowable(AppErrorMapper.fromMessage(err?.message.orEmpty()))
+            }
+            return Result.failure(mapped)
+        }
         val saved = res.getOrThrow()
         val entity = DownloadedMediaEntity(
             shortcode = candidate.shortcode,
@@ -648,6 +660,7 @@ class DownloadQueueManager(
     fun pause(taskId: String) {
         pausedTaskIds.add(taskId)
         taskRunTokens[taskId] = runTokenCounter.incrementAndGet()
+        val procId = activeProcessIds.remove(taskId) ?: taskId
         updateTask(taskId, persist = true) {
             it.copy(
                 status = QueueTaskStatus.PAUSED,
@@ -658,7 +671,7 @@ class DownloadQueueManager(
         }
         activeWorkerJobs[taskId]?.cancel()
         applicationScope.launch(Dispatchers.IO) {
-            ytDlpEngine.cancel(taskId)
+            ytDlpEngine.cancel(taskId, procId)
         }
     }
 
@@ -690,12 +703,16 @@ class DownloadQueueManager(
         resumePartTaskIds.remove(taskId)
         autoRetryCounts.remove(taskId)
         permanentlyFailedNetTaskIds.remove(taskId)
-        taskRunTokens[taskId] = runTokenCounter.incrementAndGet()
+        val expectedToken = runTokenCounter.incrementAndGet()
+        taskRunTokens[taskId] = expectedToken
+        val procId = activeProcessIds.remove(taskId) ?: taskId
         updateTask(taskId, persist = true) { it.copy(status = QueueTaskStatus.CANCELLED, speed = "", phase = "") }
         activeWorkerJobs[taskId]?.cancel()
         applicationScope.launch(Dispatchers.IO) {
-            ytDlpEngine.cancel(taskId)
-            try { File(context.cacheDir, "stow_dl_$taskId").deleteRecursively() } catch (_: Exception) {}
+            ytDlpEngine.cancel(taskId, procId)
+            if (taskRunTokens[taskId] == expectedToken) {
+                try { File(context.cacheDir, "stow_dl_$taskId").deleteRecursively() } catch (_: Exception) {}
+            }
         }
     }
 
@@ -747,12 +764,16 @@ class DownloadQueueManager(
         resumePartTaskIds.remove(taskId)
         autoRetryCounts.remove(taskId)
         permanentlyFailedNetTaskIds.remove(taskId)
-        taskRunTokens[taskId] = runTokenCounter.incrementAndGet()
+        val expectedToken = runTokenCounter.incrementAndGet()
+        taskRunTokens[taskId] = expectedToken
+        val procId = activeProcessIds.remove(taskId) ?: taskId
         activeWorkerJobs[taskId]?.cancel()
         _tasks.update { list -> list.filterNot { it.id == taskId } }
         applicationScope.launch(Dispatchers.IO) {
-            ytDlpEngine.cancel(taskId)
-            try { File(context.cacheDir, "stow_dl_$taskId").deleteRecursively() } catch (_: Exception) {}
+            ytDlpEngine.cancel(taskId, procId)
+            if (taskRunTokens[taskId] == expectedToken) {
+                try { File(context.cacheDir, "stow_dl_$taskId").deleteRecursively() } catch (_: Exception) {}
+            }
             dbMutex.withLock {
                 try { queueTaskDao.deleteById(taskId) } catch (_: Exception) {}
             }

@@ -89,6 +89,9 @@ object AudioTrackExtractor {
             audioExtractor.selectTrack(audioTrack)
 
             muxer = MediaMuxer(outputMp4.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            if (videoFormat.containsKey(MediaFormat.KEY_ROTATION)) {
+                muxer.setOrientationHint(videoFormat.getInteger(MediaFormat.KEY_ROTATION))
+            }
             val outVideoTrack = muxer.addTrack(videoFormat)
             val outAudioTrack = muxer.addTrack(audioFormat)
             muxer.start()
@@ -122,20 +125,30 @@ object AudioTrackExtractor {
         val bufferInfo = MediaCodec.BufferInfo()
         while (true) {
             bufferInfo.offset = 0
-            val sampleSize = try {
-                extractor.readSampleData(byteBuffer, 0)
-            } catch (_: IllegalArgumentException) {
-                if (bufferSize >= 4 * 1024 * 1024) throw IllegalStateException("Frame exceeds 4MB buffer limit")
-                bufferSize *= 2
-                byteBuffer = ByteBuffer.allocate(bufferSize)
-                extractor.readSampleData(byteBuffer, 0)
+            var sampleSize: Int
+            while (true) {
+                try {
+                    sampleSize = extractor.readSampleData(byteBuffer, 0)
+                    break
+                } catch (_: IllegalArgumentException) {
+                    if (bufferSize >= 4 * 1024 * 1024) {
+                        throw IllegalStateException("Frame exceeds 4MB buffer limit")
+                    }
+                    bufferSize = (bufferSize * 2).coerceAtMost(4 * 1024 * 1024)
+                    byteBuffer = ByteBuffer.allocate(bufferSize)
+                }
             }
             if (sampleSize < 0) {
                 bufferInfo.size = 0
                 break
             }
+            val sampleTime = extractor.sampleTime
+            if (sampleTime < 0L) {
+                extractor.advance()
+                continue
+            }
             bufferInfo.size = sampleSize
-            bufferInfo.presentationTimeUs = extractor.sampleTime
+            bufferInfo.presentationTimeUs = sampleTime
             bufferInfo.flags = if ((extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC) != 0) {
                 MediaCodec.BUFFER_FLAG_KEY_FRAME
             } else {

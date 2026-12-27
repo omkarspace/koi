@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
@@ -15,6 +16,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -96,10 +98,26 @@ fun LivingPondCanvas(
     onSwipeUpToArchive: () -> Unit = {},
     onSwipeLeftToCinema: () -> Unit = {},
     modifier: Modifier = Modifier,
-    pondCenterYFraction: Float = 0.565f
+    pondCenterYFraction: Float = 0.565f,
+    isPaused: Boolean = false
 ) {
     val isDark = LocalKoiDarkTheme.current
     val view = LocalView.current
+
+    val currentOnCenterTap by rememberUpdatedState(onCenterTap)
+    val currentOnSwipeUpToArchive by rememberUpdatedState(onSwipeUpToArchive)
+    val currentOnSwipeLeftToCinema by rememberUpdatedState(onSwipeLeftToCinema)
+    val currentIsLoading by rememberUpdatedState(isLoading)
+    val scratchPath = remember { Path() }
+    val cachedGeometry = remember {
+        object {
+            var size: Size = Size.Unspecified
+            var rimPx: Float = 0f
+            var yFrac: Float = -1f
+            var outerRim: Path = Path()
+            var pondPath: Path = Path()
+        }
+    }
 
     val koiCoral = remember {
         PondKoiState(nx = 0.38f, ny = -0.35f, angle = 2.1f, targetNx = -0.38f, targetNy = 0.30f, phase = 0f)
@@ -132,7 +150,8 @@ fun LivingPondCanvas(
         }
     }
 
-    LaunchedEffect(isLoading, isIndeterminate) {
+    LaunchedEffect(isLoading, isIndeterminate, isPaused) {
+        if (isPaused) return@LaunchedEffect
         var lastNanos = 0L
         while (true) {
             withFrameNanos { nowNanos ->
@@ -198,11 +217,11 @@ fun LivingPondCanvas(
                         if (totalDy < -threshold && kotlin.math.abs(totalDy) > kotlin.math.abs(totalDx) * 1.25f) {
                             triggered = true
                             StowHaptics.tick(view)
-                            onSwipeUpToArchive()
+                            currentOnSwipeUpToArchive()
                         } else if (totalDx < -threshold && kotlin.math.abs(totalDx) > kotlin.math.abs(totalDy) * 1.25f) {
                             triggered = true
                             StowHaptics.tick(view)
-                            onSwipeLeftToCinema()
+                            currentOnSwipeLeftToCinema()
                         }
                     }
                 )
@@ -222,7 +241,7 @@ fun LivingPondCanvas(
                         StowHaptics.tick(view)
                         ripples.add(PondRipple(nx, ny, 0.05f, 0.75f, isCoral = true))
                         ripples.add(PondRipple(nx, ny, 0.01f, 0.48f, isCoral = false))
-                        if (!isLoading) {
+                        if (!currentIsLoading) {
                             val clampedR = minOf(dist / pondR, 0.74f)
                             val ang = atan2(dy, dx)
                             val tx = cos(ang) * clampedR
@@ -234,7 +253,7 @@ fun LivingPondCanvas(
                             nearest.targetNy = ty
                         }
                         if (dist <= pondR * 0.54f) {
-                            onCenterTap()
+                            currentOnCenterTap()
                         }
                     }
                 }
@@ -251,15 +270,23 @@ fun LivingPondCanvas(
             // 1. Serene Surround Stone / Washi Background
             drawRect(color = if (isDark) Color(0xFF0D0C0B) else Color(0xFFF4EEE6))
 
-            // 2. Natural Organic Stone Rim Shadow Around Pond Basin
-            val outerRim = buildOrganicPondPath(cx, cy, pondR + 7.dp.toPx())
+            // 2. Natural Organic Stone Rim Shadow Around Pond Basin (cached per canvas Size)
+            val rimPx = 7.dp.toPx()
+            if (cachedGeometry.size != size || cachedGeometry.rimPx != rimPx || cachedGeometry.yFrac != pondCenterYFraction) {
+                cachedGeometry.size = size
+                cachedGeometry.rimPx = rimPx
+                cachedGeometry.yFrac = pondCenterYFraction
+                cachedGeometry.outerRim = buildOrganicPondPath(cx, cy, pondR + rimPx)
+                cachedGeometry.pondPath = buildOrganicPondPath(cx, cy, pondR)
+            }
+            val outerRim = cachedGeometry.outerRim
             drawPath(
                 path = outerRim,
                 color = if (isDark) Color.White.copy(alpha = 0.04f) else Color(0xFF5A4E42).copy(alpha = 0.11f)
             )
 
             // 3. Clip Inside the Organic Pond Water Basin
-            val pondPath = buildOrganicPondPath(cx, cy, pondR)
+            val pondPath = cachedGeometry.pondPath
             clipPath(pondPath) {
                 // Deep Layered Translucent Clear Pond Water Gradient (Exact koi_spatial_ux.html stops!)
                 drawRect(
@@ -369,13 +396,14 @@ fun LivingPondCanvas(
                 }
 
                 // Smooth Continuous Trailing Wake Ribbons
-                drawSmoothWake(koiCoral, cx, cy, pondR, Color(0xFFFF6E48).copy(alpha = 0.26f))
+                drawSmoothWake(koiCoral, cx, cy, pondR, Color(0xFFFF6E48).copy(alpha = 0.26f), scratchPath)
                 drawSmoothWake(
                     koiContrast,
                     cx,
                     cy,
                     pondR,
-                    if (isDark) Color(0xFFE1F4F3).copy(alpha = 0.22f) else Color(0xFF263C47).copy(alpha = 0.16f)
+                    if (isDark) Color(0xFFE1F4F3).copy(alpha = 0.22f) else Color(0xFF263C47).copy(alpha = 0.16f),
+                    scratchPath
                 )
 
                 // Scale unit matches koi_spatial_ux.html (0.92 * pondR / 122f) — Strictly identical for BOTH Koi!
@@ -388,12 +416,12 @@ fun LivingPondCanvas(
                 val shY = 10f * (pondR / 122f)
 
                 // Underwater Offset Shadows
-                drawFacetedOrigamiKoi(ax + shX, ay + shY, koiCoral.angle, koiCoral.phase, koiUnit, isCoral = true, isShadow = true, isDark = isDark)
-                drawFacetedOrigamiKoi(bx + shX, by + shY, koiContrast.angle, koiContrast.phase, koiUnit, isCoral = false, isShadow = true, isDark = isDark)
+                drawFacetedOrigamiKoi(ax + shX, ay + shY, koiCoral.angle, koiCoral.phase, koiUnit, isCoral = true, isShadow = true, isDark = isDark, scratchPath = scratchPath)
+                drawFacetedOrigamiKoi(bx + shX, by + shY, koiContrast.angle, koiContrast.phase, koiUnit, isCoral = false, isShadow = true, isDark = isDark, scratchPath = scratchPath)
 
                 // Both Equal-Size Contrasting 6-Facet Origami Koi
-                drawFacetedOrigamiKoi(bx, by, koiContrast.angle, koiContrast.phase, koiUnit, isCoral = false, isShadow = false, isDark = isDark)
-                drawFacetedOrigamiKoi(ax, ay, koiCoral.angle, koiCoral.phase, koiUnit, isCoral = true, isShadow = false, isDark = isDark)
+                drawFacetedOrigamiKoi(bx, by, koiContrast.angle, koiContrast.phase, koiUnit, isCoral = false, isShadow = false, isDark = isDark, scratchPath = scratchPath)
+                drawFacetedOrigamiKoi(ax, ay, koiCoral.angle, koiCoral.phase, koiUnit, isCoral = true, isShadow = false, isDark = isDark, scratchPath = scratchPath)
 
                 // Expanding Dual Water-Surface Ripples inside pond
                 ripples.forEach { rp ->
@@ -464,13 +492,14 @@ fun LivingPondCanvas(
         }
 
         // Transparent Floating Water-Surface Trigger Centered Over the Pond (Zero Opaque Disc!)
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .offset(y = 26.dp), // Aligns cleanly over pondCenterYFraction ~0.565f
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                modifier = Modifier.offset(y = maxHeight * (pondCenterYFraction - 0.5f)),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 Text(
                     text = centerPrimaryLabel,
                     style = TextStyle(
@@ -571,17 +600,18 @@ private fun buildOrganicPondPath(cx: Float, cy: Float, radius: Float): Path {
     return path
 }
 
+private val POND_PEBBLES = listOf(
+    floatArrayOf(-48f, 52f, 16f, 11f, 23f),
+    floatArrayOf(52f, -46f, 14f, 10f, -29f),
+    floatArrayOf(26f, 66f, 11f, 8f, 46f),
+    floatArrayOf(-62f, -22f, 12f, 9f, -12f),
+    floatArrayOf(4f, -74f, 15f, 9f, 14f)
+)
+
 private fun DrawScope.drawSubmergedRiverPebbles(cx: Float, cy: Float, pondR: Float, isDark: Boolean) {
     val u = pondR / 122f
-    val pebbles = listOf(
-        floatArrayOf(-48f, 52f, 16f, 11f, 23f),
-        floatArrayOf(52f, -46f, 14f, 10f, -29f),
-        floatArrayOf(26f, 66f, 11f, 8f, 46f),
-        floatArrayOf(-62f, -22f, 12f, 9f, -12f),
-        floatArrayOf(4f, -74f, 15f, 9f, 14f)
-    )
     val fill = if (isDark) Color(0xFF060C0E).copy(alpha = 0.45f) else Color(0xFF375C5F).copy(alpha = 0.16f)
-    pebbles.forEach { p ->
+    POND_PEBBLES.forEach { p ->
         val px = cx + p[0] * u
         val py = cy + p[1] * u
         val rx = p[2] * u
@@ -592,16 +622,23 @@ private fun DrawScope.drawSubmergedRiverPebbles(cx: Float, cy: Float, pondR: Flo
     }
 }
 
-private fun DrawScope.drawSmoothWake(f: PondKoiState, cx: Float, cy: Float, pondR: Float, color: Color) {
+private fun DrawScope.drawSmoothWake(
+    f: PondKoiState,
+    cx: Float,
+    cy: Float,
+    pondR: Float,
+    color: Color,
+    scratchPath: Path
+) {
     val pts = f.wake
     if (pts.size < 3) return
-    val path = Path()
+    scratchPath.reset()
     pts.forEachIndexed { idx, (nx, ny) ->
         val x = cx + nx * pondR
         val y = cy + ny * pondR
-        if (idx == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        if (idx == 0) scratchPath.moveTo(x, y) else scratchPath.lineTo(x, y)
     }
-    drawPath(path = path, color = color, style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round))
+    drawPath(path = scratchPath, color = color, style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round))
 }
 
 private fun DrawScope.drawFacetedOrigamiKoi(
@@ -612,7 +649,8 @@ private fun DrawScope.drawFacetedOrigamiKoi(
     u: Float,
     isCoral: Boolean,
     isShadow: Boolean,
-    isDark: Boolean
+    isDark: Boolean,
+    scratchPath: Path
 ) {
     val w1 = sin(phase) * 3.6f * u
     val w2 = sin(phase - 0.9f) * 6.2f * u
@@ -669,13 +707,12 @@ private fun DrawScope.drawFacetedOrigamiKoi(
         }
 
         fun tri(x0: Float, y0: Float, x1: Float, y1: Float, x2: Float, y2: Float, fill: Color) {
-            val path = Path().apply {
-                moveTo(x0, y0)
-                lineTo(x1, y1)
-                lineTo(x2, y2)
-                close()
-            }
-            drawPath(path = path, color = if (isShadow) shadowCol else fill)
+            scratchPath.reset()
+            scratchPath.moveTo(x0, y0)
+            scratchPath.lineTo(x1, y1)
+            scratchPath.lineTo(x2, y2)
+            scratchPath.close()
+            drawPath(path = scratchPath, color = if (isShadow) shadowCol else fill)
         }
 
         // Exact 6-facet Origami Koi geometry from koi_spatial_ux.html!

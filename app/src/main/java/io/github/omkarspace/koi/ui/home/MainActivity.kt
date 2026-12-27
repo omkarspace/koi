@@ -92,12 +92,14 @@ class MainActivity : FragmentActivity() {
     companion object {
         const val EXTRA_QUICK_PASTE = "extra_quick_paste"
         private const val STATE_LAST_AUTO_PASTED = "state_last_auto_pasted"
+        private const val STATE_PENDING_QUICK_PASTE = "state_pending_quick_paste"
     }
 
     private var lastAutoPastedClip: String? = null
     private var pendingQuickPaste: Boolean = false
     private val clipboardSuggestionFlow = MutableStateFlow<String?>(null)
     private val vaultUnlockedFlow = MutableStateFlow(false)
+    private val vaultMessageFlow = MutableStateFlow<String?>(null)
     private val quickPasteSwitchEvent = MutableStateFlow(0)
 
     private val homeViewModel: HomeViewModel by viewModels {
@@ -121,7 +123,8 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         lastAutoPastedClip = savedInstanceState?.getString(STATE_LAST_AUTO_PASTED)
-        pendingQuickPaste = savedInstanceState == null && intent?.getBooleanExtra(EXTRA_QUICK_PASTE, false) == true
+        pendingQuickPaste = savedInstanceState?.getBoolean(STATE_PENDING_QUICK_PASTE, false)
+            ?: (intent?.getBooleanExtra(EXTRA_QUICK_PASTE, false) == true)
 
         val audioController = (application as KoiApplication).container.audioPlayerController
 
@@ -212,11 +215,19 @@ class MainActivity : FragmentActivity() {
                 var selectedScreen by rememberSaveable { mutableIntStateOf(0) }
                 var showSettings by rememberSaveable { mutableStateOf(false) }
                 val vaultUnlocked by vaultUnlockedFlow.collectAsState()
+                val vaultMessage by vaultMessageFlow.collectAsState()
                 val quickPasteSeq by quickPasteSwitchEvent.collectAsState()
                 val snackbarHostState = remember { SnackbarHostState() }
                 val isVaultLocked = settingsState.vaultLockEnabled && !vaultUnlocked
                 val hasMiniPlayer = audioState.activeItem != null
                 val floatingAudioPad = if (hasMiniPlayer) 88.dp else 18.dp
+
+                LaunchedEffect(vaultMessage) {
+                    vaultMessage?.let { msg ->
+                        snackbarHostState.showSnackbar(msg)
+                        vaultMessageFlow.value = null
+                    }
+                }
 
                 LaunchedEffect(quickPasteSeq) {
                     if (quickPasteSeq > 0) {
@@ -286,7 +297,8 @@ class MainActivity : FragmentActivity() {
                                 } else null,
                                 hasMiniPlayer = hasMiniPlayer,
                                 bottomBarPadding = floatingAudioPad,
-                                isVaultLocked = isVaultLocked
+                                isVaultLocked = isVaultLocked,
+                                isObscured = showSettings
                             )
                             1 -> Column(
                                 modifier = Modifier
@@ -435,10 +447,12 @@ class MainActivity : FragmentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         lastAutoPastedClip?.let { outState.putString(STATE_LAST_AUTO_PASTED, it) }
+        outState.putBoolean(STATE_PENDING_QUICK_PASTE, pendingQuickPaste)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         if (intent.getBooleanExtra(EXTRA_QUICK_PASTE, false)) {
             pendingQuickPaste = true
             quickPasteSwitchEvent.value += 1
@@ -469,7 +483,10 @@ class MainActivity : FragmentActivity() {
                 onSuccess()
                 return
             }
-            else -> return
+            else -> {
+                vaultMessageFlow.value = "Biometric authentication is unavailable right now"
+                return
+            }
         }
 
         val executor = ContextCompat.getMainExecutor(this)
@@ -480,6 +497,16 @@ class MainActivity : FragmentActivity() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     super.onAuthenticationSucceeded(result)
                     onSuccess()
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    super.onAuthenticationError(errorCode, errString)
+                    if (errorCode != BiometricPrompt.ERROR_USER_CANCELED &&
+                        errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON &&
+                        errorCode != BiometricPrompt.ERROR_CANCELED
+                    ) {
+                        vaultMessageFlow.value = errString.toString().ifBlank { "Authentication failed" }
+                    }
                 }
             }
         )
@@ -493,7 +520,10 @@ class MainActivity : FragmentActivity() {
 
     private fun inspectClipboard(forceFromTile: Boolean) {
         val settings = settingsViewModel.uiState.value
-        if (!forceFromTile && (!settings.isLoaded || !settings.fairUseAccepted || !settings.clipboardAutoDetect)) {
+        if (!settings.isLoaded || !settings.fairUseAccepted) {
+            return
+        }
+        if (!forceFromTile && !settings.clipboardAutoDetect) {
             return
         }
         val raw = AndroidIntentHelper.readClipboardText(this)

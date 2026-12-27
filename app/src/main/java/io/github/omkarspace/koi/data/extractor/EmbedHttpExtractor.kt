@@ -80,6 +80,22 @@ class EmbedHttpExtractor(
                 .readTimeout(strategyConfig.timeoutMs, TimeUnit.MILLISECONDS)
                 .followRedirects(true)
                 .cookieJar(CookieJar.NO_COOKIES)
+                .addNetworkInterceptor { chain ->
+                    val req = chain.request()
+                    val host = req.url.host
+                    val isIg = host.equals("instagram.com", ignoreCase = true) ||
+                        host.endsWith(".instagram.com", ignoreCase = true)
+                    if (!isIg) {
+                        chain.proceed(
+                            req.newBuilder()
+                                .removeHeader("Cookie")
+                                .removeHeader("X-CSRFToken")
+                                .build()
+                        )
+                    } else {
+                        chain.proceed(req)
+                    }
+                }
                 .build()
 
             val cookiePair = runCatching { instagramCookiesProvider?.invoke() }.getOrNull()
@@ -87,6 +103,11 @@ class EmbedHttpExtractor(
             // 1. Instagram Highlights (/stories/highlights/<id>/ or decoded /s/<base64>)
             if (parsedUrl.kind == UrlKind.HIGHLIGHT) {
                 return@withContext extractHighlight(client, parsedUrl, userAgent, cookiePair)
+            }
+
+            // 1b. Instagram Stories (/stories/<username>/[<storyId>]) — requires local cookies
+            if (parsedUrl.kind == UrlKind.STORY) {
+                return@withContext extractStory(client, parsedUrl, userAgent, cookiePair)
             }
 
             val baseTemplate = if (parsedUrl.kind == UrlKind.REEL && strategyConfig.endpointTemplate.contains("/p/{shortcode}/")) {
@@ -214,6 +235,85 @@ class EmbedHttpExtractor(
         }
     }
 
+    private fun extractStory(
+        client: OkHttpClient,
+        parsedUrl: ParsedUrl,
+        userAgent: String,
+        cookiePair: Pair<String, String?>?
+    ): Result<List<MediaCandidate>> {
+        if (cookiePair == null) {
+            ExtractionLogger.log("IG_STORY", "Stories require Instagram login cookies")
+            return Result.failure(CustomThrowable(AppError.CookiesRequired))
+        }
+        val username = Regex("""/stories/([A-Za-z0-9._]{1,30})""", RegexOption.IGNORE_CASE)
+            .find(parsedUrl.canonicalUrl)
+            ?.groupValues?.getOrNull(1)
+            ?.takeIf { it.isNotBlank() && !it.equals("highlights", ignoreCase = true) }
+            ?: return Result.failure(CustomThrowable(AppError.InvalidUrl))
+
+        val profileUrl = "https://www.instagram.com/api/v1/users/web_profile_info/?username=$username"
+        ExtractionLogger.log("IG_STORY", "GET $profileUrl")
+        val profileReq = Request.Builder()
+            .url(profileUrl)
+            .header("User-Agent", userAgent)
+            .header("Accept", "*/*")
+            .header("X-IG-App-ID", igAppId)
+            .header("X-Requested-With", "XMLHttpRequest")
+            .header("Referer", parsedUrl.canonicalUrl)
+            .header("Cookie", cookiePair.first)
+            .apply { cookiePair.second?.let { header("X-CSRFToken", it) } }
+            .build()
+
+        val userId = client.newCall(profileReq).execute().use { resp ->
+            ExtractionLogger.log("IG_STORY", "Profile HTTP ${resp.code}")
+            if (resp.code == 401 || resp.code == 403) return Result.failure(CustomThrowable(AppError.CookiesRequired))
+            if (resp.code == 404) return Result.failure(CustomThrowable(AppError.PostNotFound))
+            if (resp.code == 429) return Result.failure(CustomThrowable(AppError.NetworkRateLimited))
+            if (!resp.isSuccessful) return Result.failure(CustomThrowable(AppError.ParserOutdated))
+            val body = resp.body?.string().orEmpty()
+            if (body.contains("\"require_login\":true", ignoreCase = true) || !body.trimStart().startsWith("{")) {
+                return Result.failure(CustomThrowable(AppError.CookiesRequired))
+            }
+            if (body.contains("\"is_private\":true", ignoreCase = true)) {
+                return Result.failure(CustomThrowable(AppError.PrivateAccountNotSupported))
+            }
+            Regex(""""id"\s*:\s*"(\d{4,25})"""").find(body)?.groupValues?.getOrNull(1)
+        } ?: return Result.failure(CustomThrowable(AppError.PostNotFound))
+
+        val apiUrl = "https://www.instagram.com/api/v1/feed/reels_media/?reel_ids=$userId"
+        ExtractionLogger.log("IG_STORY", "GET $apiUrl")
+        val storyReq = Request.Builder()
+            .url(apiUrl)
+            .header("User-Agent", userAgent)
+            .header("Accept", "*/*")
+            .header("X-IG-App-ID", igAppId)
+            .header("X-Requested-With", "XMLHttpRequest")
+            .header("Referer", parsedUrl.canonicalUrl)
+            .header("Cookie", cookiePair.first)
+            .apply { cookiePair.second?.let { header("X-CSRFToken", it) } }
+            .build()
+
+        client.newCall(storyReq).execute().use { response ->
+            ExtractionLogger.log("IG_STORY", "Stories HTTP ${response.code}")
+            if (response.code == 401 || response.code == 403) return Result.failure(CustomThrowable(AppError.CookiesRequired))
+            if (response.code == 404) return Result.failure(CustomThrowable(AppError.PostNotFound))
+            if (response.code == 429) return Result.failure(CustomThrowable(AppError.NetworkRateLimited))
+            if (!response.isSuccessful) return Result.failure(CustomThrowable(AppError.CookiesRequired))
+
+            val body = response.body?.string().orEmpty()
+            if (body.contains("\"require_login\":true", ignoreCase = true) || !body.trimStart().startsWith("{")) {
+                return Result.failure(CustomThrowable(AppError.CookiesRequired))
+            }
+            val items = InstagramMediaParser.parseHighlightsJson(body, parsedUrl.shortcode, parsedUrl.canonicalUrl)
+            return if (items.isNotEmpty()) {
+                ExtractionLogger.log("IG_STORY", "Extracted ${items.size} story slide(s)")
+                Result.success(items)
+            } else {
+                Result.failure(CustomThrowable(AppError.PostNotFound))
+            }
+        }
+    }
+
     private fun fetchAuthenticatedPostCarousel(
         client: OkHttpClient,
         parsedUrl: ParsedUrl,
@@ -292,7 +392,10 @@ class EmbedHttpExtractor(
             extractMatches(mp4DirectPattern, body, videoUrls)
         }
 
-        val validVideos = videoUrls.filterNot { InstagramMediaParser.isJunkInstagramUrl(it) }
+        val seenVideoKeys = LinkedHashSet<String>()
+        val validVideos = videoUrls
+            .filterNot { InstagramMediaParser.isJunkInstagramUrl(it) }
+            .filter { seenVideoKeys.add(InstagramMediaParser.assetDedupeKey(it)) }
 
         val isKnownVideoPost = urlKind == UrlKind.REEL ||
             body.contains("\"is_video\":true", ignoreCase = true) ||
@@ -373,8 +476,8 @@ class EmbedHttpExtractor(
         return url
             .replace("\\\\/", "/")
             .replace("\\/", "/")
-            .replace("\\u0026", "&")
             .replace("\\\\u0026", "&")
+            .replace("\\u0026", "&")
             .replace("&amp;", "&")
             .replace("\\&", "&")
             .trim()

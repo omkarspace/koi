@@ -118,6 +118,8 @@ class YtDlpEngine(
     private val speedRegex = Regex("""(\d+(?:\.\d+)?\s*[KMG]i?B/s)""", RegexOption.IGNORE_CASE)
     private val illegalFsChars = Regex("""[\\/:*?"<>|\r\n\t]""")
     private val updateMutex = Mutex()
+    private val ytDlpInitMutex = Mutex()
+    private val ffmpegInitMutex = Mutex()
     private val activeExecutions = AtomicInteger(0)
     private val mediaInfoCache = ConcurrentHashMap<String, CachedMediaEntry>()
     private val inFlightFetches = ConcurrentHashMap<String, CompletableDeferred<Result<StowMediaInfo>>>()
@@ -125,6 +127,8 @@ class YtDlpEngine(
     private var sessionAutoHealed = false
     @Volatile
     private var ytDlpRetryInitialized = false
+    @Volatile
+    private var ffmpegRetryInitialized = false
 
     private val cacheDir: File
         get() = File(context.cacheDir, "ytdlp_cache").apply { mkdirs() }
@@ -196,6 +200,11 @@ class YtDlpEngine(
                     f.deleteRecursively()
                 }
             }
+            val processedDir = File(context.cacheDir, "exports/processed")
+            if (processedDir.exists()) {
+                freed += processedDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+                processedDir.deleteRecursively()
+            }
             ExtractionLogger.log("YT-DLP", "Cleared engine cache (${formatFileSize(freed)})")
         } catch (_: Exception) {}
         freed
@@ -219,24 +228,46 @@ class YtDlpEngine(
             KoiApplication.ytDlpReady.await()
         } ?: false
         if (ready || ytDlpRetryInitialized) return true
-        // Retry once if startup init failed transiently
-        return withContext(Dispatchers.IO) {
-            try {
-                com.yausername.youtubedl_android.YoutubeDL.getInstance().init(context.applicationContext)
-                ytDlpRetryInitialized = true
-                ExtractionLogger.log("YT-DLP", "YoutubeDL initialized on retry")
-                true
-            } catch (t: Throwable) {
-                ExtractionLogger.log("YT-DLP", "YoutubeDL retry init failed: ${t.message}")
-                false
+        // Only retry if startup init completed with failure
+        val initFailed = KoiApplication.ytDlpReady.isCompleted && !runCatching { KoiApplication.ytDlpReady.getCompleted() }.getOrDefault(false)
+        if (!initFailed) return false
+        return ytDlpInitMutex.withLock {
+            if (ytDlpRetryInitialized) return@withLock true
+            withContext(Dispatchers.IO) {
+                try {
+                    YoutubeDL.getInstance().init(context.applicationContext)
+                    ytDlpRetryInitialized = true
+                    ExtractionLogger.log("YT-DLP", "YoutubeDL initialized on retry")
+                    true
+                } catch (t: Throwable) {
+                    ExtractionLogger.log("YT-DLP", "YoutubeDL retry init failed: ${t.message}")
+                    false
+                }
             }
         }
     }
 
     suspend fun awaitFfmpegReady(timeoutMs: Long = 25_000L): Boolean {
-        return withTimeoutOrNull(timeoutMs) {
+        val ready = withTimeoutOrNull(timeoutMs) {
             KoiApplication.ffmpegReady.await()
         } ?: false
+        if (ready || ffmpegRetryInitialized) return true
+        val initFailed = KoiApplication.ffmpegReady.isCompleted && !runCatching { KoiApplication.ffmpegReady.getCompleted() }.getOrDefault(false)
+        if (!initFailed) return false
+        return ffmpegInitMutex.withLock {
+            if (ffmpegRetryInitialized) return@withLock true
+            withContext(Dispatchers.IO) {
+                try {
+                    com.yausername.ffmpeg.FFmpeg.getInstance().init(context.applicationContext)
+                    ffmpegRetryInitialized = true
+                    ExtractionLogger.log("YT-DLP", "FFmpeg initialized on retry")
+                    true
+                } catch (t: Throwable) {
+                    ExtractionLogger.log("YT-DLP", "FFmpeg retry init failed: ${t.message}")
+                    false
+                }
+            }
+        }
     }
 
     fun cancelProcess(processId: String) {
@@ -503,6 +534,7 @@ class YtDlpEngine(
         embedThumbnail: Boolean,
         incognito: Boolean = false,
         resumeExisting: Boolean = false,
+        processId: String = taskId,
         shouldPreserveTempDir: () -> Boolean = { false },
         onProgress: (percent: Int, speed: String, etaSec: Long, phase: String) -> Unit
     ): Result<DownloadedMediaEntity> = withContext(Dispatchers.IO) {
@@ -683,7 +715,7 @@ class YtDlpEngine(
 
         fun executeRequest(request: YoutubeDLRequest) {
             runTrackedExecution {
-                YoutubeDL.getInstance().execute(request, taskId) { progress, etaInSeconds, line ->
+                YoutubeDL.getInstance().execute(request, processId) { progress, etaInSeconds, line ->
                     val detectedPhase = detectPhaseFromLine(line)
                     if (detectedPhase != null) {
                         currentPhase = detectedPhase
@@ -708,6 +740,7 @@ class YtDlpEngine(
             }
         }
 
+        var tempProcessedFile: File? = null
         try {
             ExtractionLogger.log("YT-DLP", "Downloading ${mediaInfo.title} [${format.label}]")
             try {
@@ -765,7 +798,6 @@ class YtDlpEngine(
                 }
             }
 
-            onProgress(100, "", 0L, "Saving to Gallery...")
             val outputFile = when {
                 format.isSubtitleOnly -> pickSubtitleFile(tempDir)
                 format.isThumbnailOnly -> pickImageFile(tempDir)
@@ -808,8 +840,9 @@ class YtDlpEngine(
                     durationSecHint = mediaInfo.durationSec
                 ).getOrNull()
                 if (processed != null && processed.file.exists() && processed.file.length() > 0L) {
+                    tempProcessedFile = processed.file
                     finalFile = processed.file
-                    finalExt = sharePreset.outputExt
+                    finalExt = processed.file.extension.ifBlank { sharePreset.outputExt }
                     finalMediaType = if (sharePreset == ShareReadyPreset.CLIP_TO_GIF) MediaType.IMAGE else MediaType.VIDEO
                 } else {
                     finalFile = outputFile
@@ -822,6 +855,7 @@ class YtDlpEngine(
                 finalMediaType = mediaType
             }
 
+            onProgress(100, "", 0L, "Saving to Gallery...")
             val displayFileName = buildOutputFileName(
                 template = prefs.filenameTemplate,
                 namingPattern = prefs.namingPattern,
@@ -877,8 +911,8 @@ class YtDlpEngine(
 
             val mime = when {
                 format.isSubtitleOnly -> "text/plain"
-                mediaType == MediaType.VIDEO -> "video/*"
-                mediaType == MediaType.AUDIO -> "audio/*"
+                finalMediaType == MediaType.VIDEO -> "video/*"
+                finalMediaType == MediaType.AUDIO -> "audio/*"
                 else -> "image/*"
             }
             NotificationHelper.notifyTaskCompleted(context, taskId, mediaInfo.title.take(40), published.mediaStoreUri, mime)
@@ -895,6 +929,7 @@ class YtDlpEngine(
             ExtractionLogger.log("YT-DLP", "Download failed: ${e.message}")
             Result.failure(mapYtDlpError(e.message.orEmpty()))
         } finally {
+            tempProcessedFile?.let { runCatching { it.delete() } }
             if (!shouldPreserveTempDir()) {
                 try { tempDir.deleteRecursively() } catch (_: Exception) {}
             }
@@ -910,9 +945,9 @@ class YtDlpEngine(
     private fun isRetryableYouTubeError(msg: String): Boolean =
         Companion.isRetryableYouTubeError(msg)
 
-    fun cancel(taskId: String) {
+    fun cancel(taskId: String, processId: String = taskId) {
         try {
-            YoutubeDL.getInstance().destroyProcessById(taskId)
+            YoutubeDL.getInstance().destroyProcessById(processId)
         } catch (_: Exception) {}
         NotificationHelper.cancelTaskProgress(context, taskId)
     }
@@ -954,6 +989,11 @@ class YtDlpEngine(
             while (activeExecutions.get() > 0 && waitedMs < 10_000L) {
                 delay(250L)
                 waitedMs += 250L
+            }
+            if (activeExecutions.get() > 0) {
+                return@withLock Result.failure(
+                    IllegalStateException("Engine is busy with active downloads — try updating after they finish.")
+                )
             }
             try {
                 val resolvedChannel = (channelName ?: userPrefsRepository.getDownloadPrefsSnapshot().ytDlpChannel).uppercase()
@@ -1417,31 +1457,75 @@ class YtDlpEngine(
             return "*$from-$to"
         }
 
-        private val BLOCKED_EXTRA_FLAGS = setOf(
-            "--exec",
-            "--exec-before-download",
-            "--config-locations",
-            "--config-location",
-            "--batch-file",
-            "-a",
-            "--cookies",
-            "--cookies-from-browser",
-            "--paths",
-            "-p",
-            "-o",
-            "--output",
-            "--load-info-json",
-            "--write-info-json",
-            "--plugin-dirs",
-            "--use-postprocessor",
-            "--netrc-location",
-            "--print-to-file",
-            "--dump-pages",
-            "--no-check-certificates",
-            "--no-check-certificate"
+        private val ALLOWED_EXTRA_LONG_FLAGS = setOf(
+            "--sub-langs",
+            "--sub-format",
+            "--write-subs",
+            "--write-auto-subs",
+            "--embed-subs",
+            "--embed-thumbnail",
+            "--embed-metadata",
+            "--embed-chapters",
+            "--sponsorblock-mark",
+            "--sponsorblock-remove",
+            "--format",
+            "--format-sort",
+            "--audio-format",
+            "--audio-quality",
+            "--remux-video",
+            "--recode-video",
+            "--merge-output-format",
+            "--retries",
+            "--fragment-retries",
+            "--concurrent-fragments",
+            "--limit-rate",
+            "--sleep-interval",
+            "--max-sleep-interval",
+            "--sleep-requests",
+            "--no-playlist",
+            "--yes-playlist",
+            "--playlist-items",
+            "--playlist-start",
+            "--playlist-end",
+            "--match-filter",
+            "--age-limit",
+            "--geo-bypass",
+            "--geo-bypass-country",
+            "--extractor-args",
+            "--user-agent",
+            "--referer",
+            "--add-header",
+            "--http-chunk-size",
+            "--force-ipv4",
+            "--force-ipv6",
+            "--socket-timeout",
+            "--no-mtime",
+            "--restrict-filenames",
+            "--trim-filenames",
+            "--write-thumbnail",
+            "--no-part",
+            "--continue",
+            "--ignore-errors",
+            "--no-overwrites",
+            "--prefer-free-formats",
+            "--check-formats",
+            "--source-address",
+            "--impersonate"
+        )
+
+        private val ALLOWED_EXTRA_SHORT_FLAGS = setOf(
+            "-f", "-S", "-N", "-r", "-4", "-6", "-c", "-i", "-w"
         )
 
         private val NEGATIVE_VALUE_REGEX = Regex("""^-\d+(?::\d+)*(?:-\d*)?$""")
+
+        private fun isAllowedExtraFlag(flagName: String): Boolean {
+            return if (flagName.startsWith("--")) {
+                flagName.lowercase(Locale.US) in ALLOWED_EXTRA_LONG_FLAGS
+            } else {
+                flagName in ALLOWED_EXTRA_SHORT_FLAGS
+            }
+        }
 
         fun parseExtraArgs(raw: String): List<Pair<String, String?>> {
             val tokens = Regex("""[^\s"']+|"([^"]*)"|'([^']*)'""")
@@ -1459,18 +1543,19 @@ class YtDlpEngine(
                     val eqIdx = tok.indexOf('=')
                     val flagName = if (eqIdx > 0) tok.substring(0, eqIdx) else tok
                     val inlineVal = if (eqIdx > 0) tok.substring(eqIdx + 1) else null
-                    val isBlocked = flagName.lowercase() in BLOCKED_EXTRA_FLAGS
+                    val isAllowed = isAllowedExtraFlag(flagName)
+                    val normalizedFlag = if (flagName.startsWith("--")) flagName.lowercase(Locale.US) else flagName
                     if (inlineVal != null) {
-                        if (!isBlocked) result.add(flagName to inlineVal)
+                        if (isAllowed) result.add(normalizedFlag to inlineVal)
                         i += 1
                     } else {
                         val next = tokens.getOrNull(i + 1)
                         val nextIsValue = next != null && (!next.startsWith("-") || NEGATIVE_VALUE_REGEX.matches(next))
                         if (nextIsValue) {
-                            if (!isBlocked) result.add(flagName to next)
+                            if (isAllowed) result.add(normalizedFlag to next)
                             i += 2
                         } else {
-                            if (!isBlocked) result.add(flagName to null)
+                            if (isAllowed) result.add(normalizedFlag to null)
                             i += 1
                         }
                     }

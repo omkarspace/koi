@@ -31,8 +31,8 @@ class AppUpdateChecker(
                 if (l < c) return false
             }
             // Stable release (no pre-release suffix) is newer than a pre-release of the same version
-            val latestIsPre = latestTag.contains('-')
-            val currentIsPre = currentVersion.contains('-')
+            val latestIsPre = latestTag.substringBefore('+').contains('-')
+            val currentIsPre = currentVersion.substringBefore('+').contains('-')
             return !latestIsPre && currentIsPre
         }
     }
