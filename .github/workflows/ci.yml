@@ -33,9 +33,6 @@ jobs:
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
 
-    - name: Run unit tests
-      run: ./gradlew test --stacktrace
-
     - name: Build Debug APK
       run: ./gradlew assembleDebug --stacktrace
 
@@ -44,3 +41,6 @@ jobs:
       with:
         name: stow-debug-apk
         path: app/build/outputs/apk/debug/*.apk
+
+    - name: Run unit tests
+      run: ./gradlew test --stacktrace
