@@ -34,7 +34,14 @@ jobs:
       run: chmod +x gradlew
 
     - name: Build Minified APK (R8 shrunk)
-      run: ./gradlew assembleRelease --stacktrace
+      env:
+        KEYSTORE_FILE: /tmp/ci-debug.keystore
+        KEYSTORE_PASSWORD: android
+        KEY_ALIAS: androiddebugkey
+        KEY_PASSWORD: android
+      run: |
+        keytool -genkeypair -v -keystore /tmp/ci-debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+        ./gradlew assembleRelease --stacktrace
 
     - name: Upload arm64-v8a APK
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
