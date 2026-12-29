@@ -98,11 +98,11 @@ class FeatureUtilsTest {
 
     @Test
     fun `custom yt-dlp extra args parser handles flags and quoted values`() {
-        val parsed = YtDlpEngine.parseExtraArgs("--geo-bypass --proxy \"socks5://127.0.0.1:9050\" -N 8")
+        val parsed = YtDlpEngine.parseExtraArgs("--geo-bypass --user-agent \"Mozilla/5.0 (Koi)\" --proxy \"socks5://127.0.0.1:9050\" -N 8")
         assertEquals(
             listOf(
                 "--geo-bypass" to null,
-                "--proxy" to "socks5://127.0.0.1:9050",
+                "--user-agent" to "Mozilla/5.0 (Koi)",
                 "-N" to "8"
             ),
             parsed

@@ -215,10 +215,13 @@ class SocialFormatsMatrixTest {
         assertEquals("TvCode9988", validator("https://www.instagram.com/tv/TvCode9988/").getOrThrow().shortcode)
         assertEquals("ShArETok12", validator("https://www.instagram.com/share/ShArETok12/").getOrThrow().shortcode)
 
-        // Stories (fallback rejects without cookies; yt-dlp cookies error maps cleanly)
+        // Stories (parsed as UrlKind.STORY; yt-dlp cookies error maps cleanly)
         val storiesRes = validator("https://www.instagram.com/stories/creator/3456789012345/")
-        assertTrue(storiesRes.isFailure)
-        assertEquals(AppError.StoriesNotSupported, (storiesRes.exceptionOrNull() as? CustomThrowable)?.appError)
+        assertTrue(storiesRes.isSuccess)
+        val storyParsed = storiesRes.getOrThrow()
+        assertEquals(Platform.INSTAGRAM, storyParsed.platform)
+        assertEquals(UrlKind.STORY, storyParsed.kind)
+        assertEquals("3456789012345", storyParsed.shortcode)
         assertEquals(AppError.CookiesRequired, AppErrorMapper.fromMessage("Instagram sent an empty media response; Use --cookies for authentication"))
     }
 

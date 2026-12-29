@@ -104,11 +104,14 @@ class ValidateUrlUseCaseTest {
     }
 
     @Test
-    fun `stories url is explicitly rejected`() {
+    fun `stories url is parsed as instagram story`() {
         val result = useCase("https://www.instagram.com/stories/some_user/1234567890/")
-        assertTrue(result.isFailure)
-        val throwable = result.exceptionOrNull() as? CustomThrowable
-        assertEquals(AppError.StoriesNotSupported, throwable?.appError)
+        assertTrue(result.isSuccess)
+        val parsed = result.getOrThrow()
+        assertEquals(Platform.INSTAGRAM, parsed.platform)
+        assertEquals(UrlKind.STORY, parsed.kind)
+        assertEquals("1234567890", parsed.shortcode)
+        assertEquals("https://www.instagram.com/stories/some_user/1234567890/", parsed.canonicalUrl)
     }
 
     @Test

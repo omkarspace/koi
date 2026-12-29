@@ -45,10 +45,12 @@ class InstagramCarouselAndHighlightsTest {
         assertEquals("17912345678901234", shareLink.shortcode)
         assertEquals("https://www.instagram.com/stories/highlights/17912345678901234/", shareLink.canonicalUrl)
 
-        // Regular user story still produces StoriesNotSupported
-        val regularStory = validator("https://www.instagram.com/stories/some_user/3456789012/")
-        assertTrue(regularStory.isFailure)
-        assertEquals(AppError.StoriesNotSupported, (regularStory.exceptionOrNull() as? CustomThrowable)?.appError)
+        // Regular user story is parsed and canonicalized as UrlKind.STORY
+        val regularStory = validator("https://www.instagram.com/stories/some_user/3456789012/").getOrThrow()
+        assertEquals(Platform.INSTAGRAM, regularStory.platform)
+        assertEquals(UrlKind.STORY, regularStory.kind)
+        assertEquals("3456789012", regularStory.shortcode)
+        assertEquals("https://www.instagram.com/stories/some_user/3456789012/", regularStory.canonicalUrl)
     }
 
     @Test
