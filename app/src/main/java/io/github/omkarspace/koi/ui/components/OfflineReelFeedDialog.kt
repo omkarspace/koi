@@ -6,6 +6,8 @@ import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -209,6 +211,7 @@ fun OfflineReelFeedDialog(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black)
+                .koiEdgeSwipeBack(onBack = onDismiss)
         ) {
             VerticalPager(
                 state = pagerState,
@@ -273,8 +276,8 @@ fun OfflineReelFeedDialog(
                     // Transient double-tap seek indicator
                     AnimatedVisibility(
                         visible = isCurrent && seekFlashLabel != null,
-                        enter = fadeIn(),
-                        exit = fadeOut(),
+                        enter = fadeIn(KoiMotion.PressFloatSpring) + scaleIn(KoiMotion.PressFloatSpring, initialScale = 0.92f),
+                        exit = fadeOut(KoiMotion.FluidFloatSpring) + scaleOut(KoiMotion.FluidFloatSpring, targetScale = 0.95f),
                         modifier = Modifier.align(Alignment.Center)
                     ) {
                         Surface(
@@ -321,8 +324,8 @@ fun OfflineReelFeedDialog(
                     // Collapsible Bottom Metadata & Minimalist Floating Action Pills
                     AnimatedVisibility(
                         visible = showChrome,
-                        enter = fadeIn(),
-                        exit = fadeOut(),
+                        enter = fadeIn(KoiMotion.FluidFloatSpring),
+                        exit = fadeOut(KoiMotion.FluidFloatSpring),
                         modifier = Modifier.align(Alignment.BottomCenter)
                     ) {
                         Box(
@@ -558,8 +561,8 @@ fun OfflineReelFeedDialog(
             // Collapsible Top Bar: Finite "STILL · 01/14 · #TAG" badge + Close
             AnimatedVisibility(
                 visible = showChrome,
-                enter = fadeIn(),
-                exit = fadeOut(),
+                enter = fadeIn(KoiMotion.FluidFloatSpring),
+                exit = fadeOut(KoiMotion.FluidFloatSpring),
                 modifier = Modifier.align(Alignment.TopCenter)
             ) {
                 Row(
@@ -576,11 +579,11 @@ fun OfflineReelFeedDialog(
                     Surface(
                         shape = CircleShape,
                         color = KoiObsidianSurface.copy(alpha = 0.78f),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f))
+                        border = KoiMotion.glassBorder(isDark = true)
                     ) {
                         Text(
                             text = "STILL · $idxFormatted/$totalFormatted$scopeSuffix",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                             color = KoiInkDark,
                             modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp)
                         )
@@ -608,13 +611,13 @@ private fun StillPillButton(
     Surface(
         shape = CircleShape,
         color = KoiObsidianSurface.copy(alpha = 0.78f),
-        border = BorderStroke(
-            1.dp,
-            if (highlighted) KoiCoral else Color.White.copy(alpha = 0.14f)
-        ),
-        modifier = Modifier.size(40.dp)
+        border = if (highlighted) BorderStroke(1.dp, KoiCoral) else KoiMotion.glassBorder(isDark = true),
+        modifier = Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .koiPressable(onClick = onClick)
     ) {
-        IconButton(onClick = onClick) {
+        Box(contentAlignment = Alignment.Center) {
             content()
         }
     }

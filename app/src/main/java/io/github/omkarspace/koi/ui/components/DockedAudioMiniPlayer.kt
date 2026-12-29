@@ -110,9 +110,9 @@ fun DockedAudioMiniPlayer(
         ) {
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-                border = BorderStroke(1.dp, rim),
-                shadowElevation = 8.dp
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                border = KoiMotion.glassBorder(isDark),
+                shadowElevation = 10.dp
             ) {
                 Row(
                     modifier = Modifier
@@ -123,8 +123,11 @@ fun DockedAudioMiniPlayer(
                 ) {
                     Text(
                         text = "${FormatUtils.formatTimeMs(state.positionMs)} / ${FormatUtils.formatTimeMs(state.durationMs)}",
-                        fontFamily = StowMonoFamily,
-                        fontSize = 10.sp,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = StowMonoFamily,
+                            fontSize = 10.sp,
+                            fontFeatureSettings = "tnum"
+                        ),
                         color = muted
                     )
                     Row(
@@ -172,8 +175,8 @@ fun DockedAudioMiniPlayer(
                     controlsExpanded = !controlsExpanded
                 },
             shape = CircleShape,
-            color = surf2,
-            border = BorderStroke(1.dp, rim),
+            color = surf2.copy(alpha = 0.94f),
+            border = KoiMotion.glassBorder(isDark),
             shadowElevation = 14.dp
         ) {
             Row(

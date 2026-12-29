@@ -1,5 +1,6 @@
 package io.github.omkarspace.koi.ui.queue
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -7,20 +8,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
@@ -36,20 +38,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.omkarspace.koi.core.util.AndroidIntentHelper
+import io.github.omkarspace.koi.core.util.StowHaptics
 import io.github.omkarspace.koi.data.engine.QueueTask
 import io.github.omkarspace.koi.data.engine.QueueTaskStatus
 import io.github.omkarspace.koi.domain.model.MediaType
+import io.github.omkarspace.koi.ui.components.KoiMotion
 import io.github.omkarspace.koi.ui.components.StowCanvasHeader
 import io.github.omkarspace.koi.ui.components.StowDarkBlock
 import io.github.omkarspace.koi.ui.components.StowTactileBackground
+import io.github.omkarspace.koi.ui.components.koiPressable
 import io.github.omkarspace.koi.ui.home.HomeViewModel
 import io.github.omkarspace.koi.ui.queue.components.GroupedQueueStackCard
 import io.github.omkarspace.koi.ui.queue.components.QueueEmptyState
 import io.github.omkarspace.koi.ui.queue.components.QueueTaskCard
 import io.github.omkarspace.koi.ui.theme.ErrorRedDark
+import io.github.omkarspace.koi.ui.theme.KoiEditorialSerif
+import io.github.omkarspace.koi.ui.theme.LocalKoiDarkTheme
 import io.github.omkarspace.koi.ui.theme.StowInkMutedOnDark
 import io.github.omkarspace.koi.ui.theme.StowVermilion
 
@@ -101,6 +109,8 @@ fun QueueScreen(
 ) {
     val tasks by homeViewModel.queueTasks.collectAsState()
     val context = LocalContext.current
+    val view = LocalView.current
+    val isDark = LocalKoiDarkTheme.current
     var activeFilter by remember { mutableStateOf(QueueFilter.ALL) }
 
     val activeCount = tasks.count {
@@ -193,7 +203,7 @@ fun QueueScreen(
         ) {
             item {
                 StowCanvasHeader(
-                    title = "ACTIVITY",
+                    title = "Activity",
                     badgeText = if (activeCount > 0) "$activeCount LIVE" else "IDLE",
                     showLiveDot = activeCount > 0,
                     onOpenSettings = onOpenSettings
@@ -216,23 +226,23 @@ fun QueueScreen(
                                 )
                                 Text(
                                     text = liveSpeed,
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    color = StowVermilion
+                                    style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (activeCount > 0) {
-                                    TextButton(onClick = { homeViewModel.pauseAllQueue() }) {
-                                        Text("PAUSE", style = MaterialTheme.typography.labelSmall, color = ErrorRedDark)
+                                    TextButton(onClick = { StowHaptics.tick(view); homeViewModel.pauseAllQueue() }) {
+                                        Text("PAUSE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                                     }
                                 }
                                 if (hasRetryable) {
-                                    TextButton(onClick = { homeViewModel.retryAllFailedQueue() }) {
-                                        Text("RESUME", style = MaterialTheme.typography.labelSmall, color = StowVermilion)
+                                    TextButton(onClick = { StowHaptics.tick(view); homeViewModel.retryAllFailedQueue() }) {
+                                        Text("RESUME", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                                     }
                                 }
                                 if (hasFinished) {
-                                    TextButton(onClick = { homeViewModel.clearCompletedQueue() }) {
+                                    TextButton(onClick = { StowHaptics.tick(view); homeViewModel.clearCompletedQueue() }) {
                                         Text("CLEAR", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
@@ -254,20 +264,31 @@ fun QueueScreen(
                                 QueueFilter.FAILED -> failedCount
                                 QueueFilter.DONE -> doneCount
                             }
-                            FilterChip(
-                                selected = activeFilter == filter,
-                                onClick = { activeFilter = filter },
-                                label = {
+                            val selected = activeFilter == filter
+                            val accent = MaterialTheme.colorScheme.primary
+                            Surface(
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 36.dp)
+                                    .clip(CircleShape)
+                                    .koiPressable {
+                                        StowHaptics.tick(view)
+                                        activeFilter = filter
+                                    },
+                                shape = CircleShape,
+                                color = if (selected) accent.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surface,
+                                border = if (selected) BorderStroke(1.dp, accent.copy(alpha = 0.45f)) else KoiMotion.glassBorder(isDark)
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                                ) {
                                     Text(
                                         text = "${filter.label} ($count)",
-                                        style = MaterialTheme.typography.labelSmall
+                                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                        color = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
-                                },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = StowVermilion.copy(alpha = 0.16f),
-                                    selectedLabelColor = StowVermilion
-                                )
-                            )
+                                }
+                            }
                         }
                     }
                 }

@@ -360,8 +360,8 @@ fun HomeScreen(
                                     if (activeTasks.isNotEmpty()) onOpenQueue() else onOpenLibrary()
                                 },
                             shape = CircleShape,
-                            color = surfaceColor.copy(alpha = 0.9f),
-                            border = BorderStroke(1.dp, rimColor)
+                            color = surfaceColor.copy(alpha = 0.88f),
+                            border = KoiMotion.glassBorder(isDark)
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -376,7 +376,7 @@ fun HomeScreen(
                                 )
                                 Text(
                                     text = statusPillText,
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                                     color = muted
                                 )
                             }
@@ -744,16 +744,20 @@ fun HomeScreen(
                     .clip(CircleShape)
                     .clickable(enabled = activeTask != null) { onOpenQueue() },
                 shape = CircleShape,
-                color = if (isDark) Color(0xFF0E0D0C).copy(alpha = 0.62f) else Color(0xFFF6F1EA).copy(alpha = 0.78f)
+                color = if (isDark) Color(0xFF0E0D0C).copy(alpha = 0.66f) else Color(0xFFF6F1EA).copy(alpha = 0.82f),
+                border = KoiMotion.glassBorder(isDark)
             ) {
                 Text(
                     text = whisperText,
-                    fontFamily = StowMonoFamily,
-                    fontSize = 11.sp,
-                    color = muted,
+                    style = TextStyle(
+                        fontFamily = StowMonoFamily,
+                        fontSize = 11.sp,
+                        fontFeatureSettings = "tnum",
+                        color = muted
+                    ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
                 )
             }
 
@@ -775,8 +779,8 @@ fun HomeScreen(
                             onOpenLibrary()
                         },
                     shape = CircleShape,
-                    color = surfaceColor.copy(alpha = 0.92f),
-                    border = BorderStroke(1.dp, rimColor)
+                    color = surfaceColor.copy(alpha = 0.90f),
+                    border = KoiMotion.glassBorder(isDark)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 15.dp, vertical = 12.dp),

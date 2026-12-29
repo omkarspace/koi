@@ -179,11 +179,12 @@ fun FormatPickerBottomSheet(
                 .imePadding()
                 .verticalScroll(rememberScrollState())
         ) {
-            // 1. Full-Bleed Moody Editorial Poster Top (40% height, melts seamlessly into bg!)
+            // 1. Full-Bleed Moody Editorial Poster Top (40% height, melts seamlessly into bg + 1:1 pull-down dismiss!)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(290.dp)
+                    .koiPullDownDismiss(onDismiss = onDismiss)
             ) {
                 if (!mediaInfo.thumbnailUrl.isNullOrBlank()) {
                     AsyncImage(
@@ -352,11 +353,14 @@ fun FormatPickerBottomSheet(
                         Row(verticalAlignment = Alignment.Bottom) {
                             Text(
                                 text = displaySize.first,
-                                fontFamily = StowMonoFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 44.sp,
-                                lineHeight = 44.sp,
-                                letterSpacing = (-1.6).sp,
+                                style = MaterialTheme.typography.displaySmall.copy(
+                                    fontFamily = StowMonoFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 44.sp,
+                                    lineHeight = 44.sp,
+                                    letterSpacing = (-1.6).sp,
+                                    fontFeatureSettings = "tnum"
+                                ),
                                 color = ink
                             )
                             if (displaySize.second.isNotBlank()) {

@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -14,6 +15,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -76,6 +78,7 @@ import io.github.omkarspace.koi.core.util.StowHaptics
 import io.github.omkarspace.koi.domain.model.DownloadProgress
 import io.github.omkarspace.koi.domain.model.MediaType
 import io.github.omkarspace.koi.ui.components.FormatPickerBottomSheet
+import io.github.omkarspace.koi.ui.components.KoiMotion
 import io.github.omkarspace.koi.ui.components.PlaylistPickerBottomSheet
 import io.github.omkarspace.koi.ui.components.StowSegmentedProgressBar
 import io.github.omkarspace.koi.ui.home.formatAppError
@@ -266,7 +269,9 @@ fun ShareReceiverSheet(
             AnimatedContent(
                 targetState = state,
                 transitionSpec = {
-                    fadeIn(tween(180)) togetherWith fadeOut(tween(140))
+                    (fadeIn(KoiMotion.FluidFloatSpring) + scaleIn(KoiMotion.FluidFloatSpring, initialScale = 0.98f)) togetherWith
+                        fadeOut(KoiMotion.FluidFloatSpring) using
+                        SizeTransform(clip = false) { _, _ -> KoiMotion.SpatialIntSizeSpring }
                 },
                 label = "share_sheet_state"
             ) { s ->
@@ -288,7 +293,7 @@ fun ShareReceiverSheet(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(20.dp),
                                 color = surfaceElevated,
-                                border = BorderStroke(1.dp, rim)
+                                border = KoiMotion.glassBorder(isDark)
                             ) {
                                 Column(
                                     modifier = Modifier.padding(18.dp),
@@ -588,7 +593,7 @@ fun ShareReceiverSheet(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(20.dp),
                                 color = surfaceElevated,
-                                border = BorderStroke(1.dp, rim)
+                                border = KoiMotion.glassBorder(isDark)
                             ) {
                                 Column(
                                     modifier = Modifier.padding(16.dp),

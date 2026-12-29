@@ -79,7 +79,10 @@ import io.github.omkarspace.koi.ui.components.KoiMotion
 import io.github.omkarspace.koi.ui.components.StowActionButton
 import io.github.omkarspace.koi.ui.components.StowDarkBlock
 import io.github.omkarspace.koi.ui.components.StowFloatingSnackbarHost
+import io.github.omkarspace.koi.ui.components.koiEdgeSwipeBack
 import io.github.omkarspace.koi.ui.components.koiPressable
+import io.github.omkarspace.koi.ui.components.koiReducedSpec
+import io.github.omkarspace.koi.ui.components.rememberKoiReducedMotion
 import io.github.omkarspace.koi.ui.library.LibraryScreen
 import io.github.omkarspace.koi.ui.library.LibraryViewModel
 import io.github.omkarspace.koi.ui.queue.QueueScreen
@@ -224,6 +227,10 @@ class MainActivity : FragmentActivity() {
                 val isVaultLocked = settingsState.vaultLockEnabled && !vaultUnlocked
                 val hasMiniPlayer = audioState.activeItem != null
                 val floatingAudioPad = if (hasMiniPlayer) 88.dp else 18.dp
+                val reducedMotion = rememberKoiReducedMotion()
+                val fluidFloatSpec = koiReducedSpec(reducedMotion, KoiMotion.FluidFloatSpring)
+                val spatialOffsetSpec = koiReducedSpec(reducedMotion, KoiMotion.SpatialIntOffsetSpring)
+                val spatialSizeSpec = koiReducedSpec(reducedMotion, KoiMotion.SpatialIntSizeSpring)
 
                 LaunchedEffect(vaultMessage) {
                     vaultMessage?.let { msg ->
@@ -261,17 +268,19 @@ class MainActivity : FragmentActivity() {
                     AnimatedContent(
                         targetState = selectedScreen,
                         transitionSpec = {
-                            if (targetState == 2 && initialState == 0) {
-                                (slideInVertically(KoiMotion.SpatialIntOffsetSpring) { it / 7 } +
-                                    fadeIn(KoiMotion.FluidFloatSpring) +
-                                    scaleIn(KoiMotion.FluidFloatSpring, initialScale = 0.97f)) togetherWith
-                                    (fadeOut(KoiMotion.FluidFloatSpring) + scaleOut(KoiMotion.FluidFloatSpring, targetScale = 0.98f))
+                            if (reducedMotion) {
+                                fadeIn(fluidFloatSpec) togetherWith fadeOut(fluidFloatSpec)
+                            } else if (targetState == 2 && initialState == 0) {
+                                (slideInVertically(spatialOffsetSpec) { it / 7 } +
+                                    fadeIn(fluidFloatSpec) +
+                                    scaleIn(fluidFloatSpec, initialScale = 0.97f)) togetherWith
+                                    (fadeOut(fluidFloatSpec) + scaleOut(fluidFloatSpec, targetScale = 0.98f))
                             } else if (targetState == 0 && initialState == 2) {
-                                (fadeIn(KoiMotion.FluidFloatSpring) + scaleIn(KoiMotion.FluidFloatSpring, initialScale = 0.98f)) togetherWith
-                                    (slideOutVertically(KoiMotion.SpatialIntOffsetSpring) { it / 7 } + fadeOut(KoiMotion.FluidFloatSpring))
+                                (fadeIn(fluidFloatSpec) + scaleIn(fluidFloatSpec, initialScale = 0.98f)) togetherWith
+                                    (slideOutVertically(spatialOffsetSpec) { it / 7 } + fadeOut(fluidFloatSpec))
                             } else {
-                                (fadeIn(KoiMotion.FluidFloatSpring) + scaleIn(KoiMotion.FluidFloatSpring, initialScale = 0.985f)) togetherWith
-                                    fadeOut(KoiMotion.FluidFloatSpring)
+                                (fadeIn(fluidFloatSpec) + scaleIn(fluidFloatSpec, initialScale = 0.985f)) togetherWith
+                                    fadeOut(fluidFloatSpec)
                             }
                         },
                         label = "koi_spatial_transition",
@@ -311,6 +320,7 @@ class MainActivity : FragmentActivity() {
                             1 -> Column(
                                 modifier = Modifier
                                     .fillMaxSize()
+                                    .koiEdgeSwipeBack(onBack = { selectedScreen = 0 })
                                     .statusBarsPadding()
                             ) {
                                 Row(
@@ -396,12 +406,12 @@ class MainActivity : FragmentActivity() {
                     // Floating Spinning-Disc Audio Tape Puck (only visible when podcast/audio is playing!)
                     AnimatedVisibility(
                         visible = hasMiniPlayer && !showSettings,
-                        enter = slideInVertically(KoiMotion.SpatialIntOffsetSpring) { it / 2 } +
-                            fadeIn(KoiMotion.FluidFloatSpring) +
-                            expandVertically(KoiMotion.SpatialIntSizeSpring),
-                        exit = slideOutVertically(KoiMotion.SpatialIntOffsetSpring) { it / 2 } +
-                            fadeOut(KoiMotion.FluidFloatSpring) +
-                            shrinkVertically(KoiMotion.SpatialIntSizeSpring),
+                        enter = slideInVertically(spatialOffsetSpec) { it / 2 } +
+                            fadeIn(fluidFloatSpec) +
+                            expandVertically(spatialSizeSpec),
+                        exit = slideOutVertically(spatialOffsetSpec) { it / 2 } +
+                            fadeOut(fluidFloatSpec) +
+                            shrinkVertically(spatialSizeSpec),
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .navigationBarsPadding()
@@ -418,17 +428,23 @@ class MainActivity : FragmentActivity() {
                         )
                     }
 
-                    // Clean Slide-In Settings Overlay
+                    // Clean Slide-In Settings Overlay (with 1:1 edge-swipe-right back to Pond)
                     AnimatedVisibility(
                         visible = showSettings,
-                        enter = slideInVertically(KoiMotion.SpatialIntOffsetSpring) { it / 6 } +
-                            fadeIn(KoiMotion.FluidFloatSpring) +
-                            scaleIn(KoiMotion.FluidFloatSpring, initialScale = 0.98f),
-                        exit = slideOutVertically(KoiMotion.SpatialIntOffsetSpring) { it / 6 } +
-                            fadeOut(KoiMotion.FluidFloatSpring)
+                        enter = if (reducedMotion) fadeIn(fluidFloatSpec) else (
+                            slideInVertically(spatialOffsetSpec) { it / 6 } +
+                                fadeIn(fluidFloatSpec) +
+                                scaleIn(fluidFloatSpec, initialScale = 0.98f)
+                            ),
+                        exit = if (reducedMotion) fadeOut(fluidFloatSpec) else (
+                            slideOutVertically(spatialOffsetSpec) { it / 6 } +
+                                fadeOut(fluidFloatSpec)
+                            )
                     ) {
                         Surface(
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .koiEdgeSwipeBack(onBack = { showSettings = false }),
                             color = MaterialTheme.colorScheme.background
                         ) {
                             SettingsScreen(

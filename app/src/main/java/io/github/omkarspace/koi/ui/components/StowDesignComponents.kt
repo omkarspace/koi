@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.omkarspace.koi.R
 import io.github.omkarspace.koi.core.util.StowHaptics
+import io.github.omkarspace.koi.ui.theme.LocalKoiDarkTheme
 import io.github.omkarspace.koi.ui.theme.StowCeramic
 import io.github.omkarspace.koi.ui.theme.StowCharcoal
 import io.github.omkarspace.koi.ui.theme.StowGraphite
@@ -503,15 +504,16 @@ fun StowFloatingSnackbarHost(
     hostState: SnackbarHostState,
     modifier: Modifier = Modifier
 ) {
+    val isDark = LocalKoiDarkTheme.current
     SnackbarHost(
         hostState = hostState,
         modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp)
     ) { data ->
         Surface(
             shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            shadowElevation = 10.dp
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+            border = KoiMotion.glassBorder(isDark),
+            shadowElevation = 12.dp
         ) {
             Row(
                 modifier = Modifier
