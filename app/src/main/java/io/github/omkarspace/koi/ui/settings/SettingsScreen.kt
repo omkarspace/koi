@@ -5,6 +5,10 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -59,8 +63,10 @@ import androidx.compose.ui.unit.dp
 import io.github.omkarspace.koi.core.config.AppConfig
 import io.github.omkarspace.koi.core.util.AndroidIntentHelper
 import io.github.omkarspace.koi.ui.components.CookieWebViewDialog
+import io.github.omkarspace.koi.ui.components.KoiMotion
 import io.github.omkarspace.koi.ui.components.StowCanvasHeader
 import io.github.omkarspace.koi.ui.components.StowDarkBlock
+import io.github.omkarspace.koi.ui.components.koiPressable
 import io.github.omkarspace.koi.ui.library.LibraryViewModel
 import io.github.omkarspace.koi.ui.settings.components.SettingsChipGroup
 import io.github.omkarspace.koi.ui.settings.components.SettingsClearHistoryDialog
@@ -128,8 +134,8 @@ fun SettingsScreen(
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedTextColor = MaterialTheme.colorScheme.onSurface,
         unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-        focusedBorderColor = StowLavender,
-        unfocusedBorderColor = StowPineMuted,
+        focusedBorderColor = MaterialTheme.colorScheme.primary,
+        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
         focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant
     )
@@ -585,7 +591,9 @@ fun SettingsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { advancedExpanded = !advancedExpanded },
+                    .koiPressable(pressedScale = 0.985f, pressedAlpha = 0.92f) {
+                        advancedExpanded = !advancedExpanded
+                    },
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -600,11 +608,15 @@ fun SettingsScreen(
                 Text(
                     text = if (advancedExpanded) "▲ HIDE" else "▼ EXPAND",
                     style = MaterialTheme.typography.labelSmall,
-                    color = StowLavender
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
 
-            AnimatedVisibility(visible = advancedExpanded) {
+            AnimatedVisibility(
+                visible = advancedExpanded,
+                enter = fadeIn(KoiMotion.FluidFloatSpring) + expandVertically(KoiMotion.SpatialIntSizeSpring),
+                exit = fadeOut(KoiMotion.FluidFloatSpring) + shrinkVertically(KoiMotion.SpatialIntSizeSpring)
+            ) {
                 Column {
                     Spacer(modifier = Modifier.height(12.dp))
                     SettingsChipGroup(

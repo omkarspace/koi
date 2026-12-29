@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -110,6 +111,7 @@ import io.github.omkarspace.koi.core.util.FormatUtils
 import io.github.omkarspace.koi.core.util.StowHaptics
 import io.github.omkarspace.koi.data.engine.ShareReadyPreset
 import io.github.omkarspace.koi.data.local.DownloadedMediaEntity
+import io.github.omkarspace.koi.ui.components.KoiMotion
 import io.github.omkarspace.koi.ui.components.LanShareDialog
 import io.github.omkarspace.koi.ui.components.MediaPreviewDialog
 import io.github.omkarspace.koi.ui.components.OfflineReelFeedDialog
@@ -117,6 +119,7 @@ import io.github.omkarspace.koi.ui.components.StowCanvasHeader
 import io.github.omkarspace.koi.ui.components.StowDarkBlock
 import io.github.omkarspace.koi.ui.components.StowLavenderBadge
 import io.github.omkarspace.koi.ui.components.StowTactileBackground
+import io.github.omkarspace.koi.ui.components.koiPressable
 import io.github.omkarspace.koi.ui.home.formatBytes
 import io.github.omkarspace.koi.ui.library.components.LibrarySelectionBar
 import io.github.omkarspace.koi.ui.library.components.LibraryStorageBreakdownBar
@@ -241,22 +244,27 @@ fun LibraryScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 4.dp),
+                                .padding(vertical = 2.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = "↓ POND",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            Box(
                                 modifier = Modifier
+                                    .defaultMinSize(minHeight = 44.dp)
                                     .clip(CircleShape)
-                                    .clickable {
+                                    .koiPressable {
                                         StowHaptics.tick(rootView)
                                         onBackToPond()
                                     }
-                                    .padding(horizontal = 6.dp, vertical = 4.dp)
-                            )
+                                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "↓ POND",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                             Text(
                                 text = "Archive",
                                 fontFamily = KoiEditorialSerif,
@@ -264,18 +272,23 @@ fun LibraryScreen(
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             val beamTarget = visibleItems.getOrNull(activePosterIdx) ?: visibleItems.firstOrNull()
-                            Text(
-                                text = if (beamTarget != null) "BEAM" else "SETTINGS",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
+                            Box(
                                 modifier = Modifier
+                                    .defaultMinSize(minHeight = 44.dp)
                                     .clip(CircleShape)
-                                    .clickable {
+                                    .koiPressable {
                                         StowHaptics.tick(rootView)
                                         if (beamTarget != null) lanShareItem = beamTarget else onOpenSettings()
                                     }
-                                    .padding(horizontal = 6.dp, vertical = 4.dp)
-                            )
+                                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = if (beamTarget != null) "BEAM" else "SETTINGS",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         }
                     }
                 }
@@ -305,7 +318,7 @@ fun LibraryScreen(
                                     val isExpanded = idx == clampedIdx
                                     val animatedWeight by animateFloatAsState(
                                         targetValue = if (isExpanded) 3.4f else 0.85f,
-                                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                                        animationSpec = KoiMotion.FluidFloatSpring,
                                         label = "poster_w_$idx"
                                     )
                                     val isAudioPoster = poster.mediaType == "AUDIO"
@@ -316,7 +329,7 @@ fun LibraryScreen(
                                             .weight(animatedWeight)
                                             .fillMaxSize()
                                             .clip(RoundedCornerShape(26.dp))
-                                            .clickable {
+                                            .koiPressable(pressedScale = 0.98f, pressedAlpha = 0.95f) {
                                                 StowHaptics.tick(rootView)
                                                 if (!isExpanded) {
                                                     activePosterIdx = idx

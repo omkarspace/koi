@@ -1,5 +1,7 @@
 package io.github.omkarspace.koi.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -15,7 +17,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -33,7 +37,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -43,7 +49,9 @@ import io.github.omkarspace.koi.core.util.StowHaptics
 import io.github.omkarspace.koi.ui.theme.KoiEditorialSerif
 import io.github.omkarspace.koi.ui.theme.LocalKoiDarkTheme
 import io.github.omkarspace.koi.ui.theme.StowMonoFamily
+import kotlinx.coroutines.launch
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -142,6 +150,16 @@ fun LivingPondCanvas(
     var waveTick by remember { mutableFloatStateOf(0f) }
     var orbitAngle by remember { mutableFloatStateOf(0f) }
     var frameTick by remember { mutableLongStateOf(0L) }
+    var isCenterPressed by remember { mutableStateOf(false) }
+
+    val scope = rememberCoroutineScope()
+    val dragOffsetX = remember { Animatable(0f) }
+    val dragOffsetY = remember { Animatable(0f) }
+    val centerScale by animateFloatAsState(
+        targetValue = if (isCenterPressed) 0.94f else 1f,
+        animationSpec = KoiMotion.PressFloatSpring,
+        label = "pond_center_press_scale"
+    )
 
     LaunchedEffect(isCompleteFlash) {
         if (isCompleteFlash) {
@@ -202,64 +220,150 @@ fun LivingPondCanvas(
             .pointerInput(Unit) {
                 var totalDx = 0f
                 var totalDy = 0f
-                var triggered = false
+                var hapticCrossed = false
+                val velocityTracker = VelocityTracker()
+                val commitThresholdPx = 88.dp.toPx()
+                val rubberMaxPx = 42.dp.toPx()
+
                 detectDragGestures(
                     onDragStart = {
                         totalDx = 0f
                         totalDy = 0f
-                        triggered = false
+                        hapticCrossed = false
+                        velocityTracker.resetTracking()
+                        // Interrupt any in-flight spring cleanly from live value
+                        scope.launch {
+                            dragOffsetX.stop()
+                            dragOffsetY.stop()
+                        }
                     },
-                    onDrag = { _, dragAmount ->
-                        if (triggered) return@detectDragGestures
+                    onDrag = { change, dragAmount ->
                         totalDx += dragAmount.x
                         totalDy += dragAmount.y
-                        val threshold = 95.dp.toPx()
-                        if (totalDy < -threshold && kotlin.math.abs(totalDy) > kotlin.math.abs(totalDx) * 1.25f) {
-                            triggered = true
+                        velocityTracker.addPosition(change.uptimeMillis, change.position)
+
+                        // 1:1 rubber-banded physical pull in valid navigation directions (Up = Archive, Left = Still)
+                        val clampedUp = totalDy.coerceAtMost(0f)
+                        val clampedLeft = totalDx.coerceAtMost(0f)
+                        val rbY = KoiMotion.rubberBand(clampedUp, rubberMaxPx, coefficient = 0.55f)
+                        val rbX = KoiMotion.rubberBand(clampedLeft, rubberMaxPx, coefficient = 0.55f)
+                        scope.launch {
+                            if (abs(totalDy) >= abs(totalDx)) {
+                                dragOffsetY.snapTo(rbY)
+                                dragOffsetX.snapTo(0f)
+                            } else {
+                                dragOffsetX.snapTo(rbX)
+                                dragOffsetY.snapTo(0f)
+                            }
+                        }
+
+                        // Subtle detent haptic the instant user crosses commit threshold
+                        val crossedUp = totalDy < -commitThresholdPx && abs(totalDy) > abs(totalDx) * 1.2f
+                        val crossedLeft = totalDx < -commitThresholdPx && abs(totalDx) > abs(totalDy) * 1.2f
+                        if ((crossedUp || crossedLeft) && !hapticCrossed) {
+                            hapticCrossed = true
                             StowHaptics.tick(view)
+                        }
+                    },
+                    onDragCancel = {
+                        scope.launch {
+                            dragOffsetX.animateTo(0f, KoiMotion.FluidFloatSpring)
+                        }
+                        scope.launch {
+                            dragOffsetY.animateTo(0f, KoiMotion.FluidFloatSpring)
+                        }
+                    },
+                    onDragEnd = {
+                        val vel = velocityTracker.calculateVelocity()
+                        val projectedDy = totalDy + KoiMotion.projectMomentum(vel.y) * 0.22f
+                        val projectedDx = totalDx + KoiMotion.projectMomentum(vel.x) * 0.22f
+
+                        val commitUp = projectedDy < -commitThresholdPx && abs(projectedDy) > abs(projectedDx) * 1.15f
+                        val commitLeft = projectedDx < -commitThresholdPx && abs(projectedDx) > abs(projectedDy) * 1.15f
+
+                        if (commitUp) {
+                            StowHaptics.snap(view)
                             currentOnSwipeUpToArchive()
-                        } else if (totalDx < -threshold && kotlin.math.abs(totalDx) > kotlin.math.abs(totalDy) * 1.25f) {
-                            triggered = true
-                            StowHaptics.tick(view)
+                        } else if (commitLeft) {
+                            StowHaptics.snap(view)
                             currentOnSwipeLeftToCinema()
+                        }
+
+                        // Spring back cleanly with velocity handoff
+                        scope.launch {
+                            dragOffsetX.animateTo(
+                                targetValue = 0f,
+                                animationSpec = KoiMotion.MomentumFloatSpring,
+                                initialVelocity = vel.x * 0.15f
+                            )
+                        }
+                        scope.launch {
+                            dragOffsetY.animateTo(
+                                targetValue = 0f,
+                                animationSpec = KoiMotion.MomentumFloatSpring,
+                                initialVelocity = vel.y * 0.15f
+                            )
                         }
                     }
                 )
             }
             .pointerInput(Unit) {
-                detectTapGestures { offset ->
-                    val cx = size.width / 2f
-                    val cy = size.height * pondCenterYFraction
-                    val pondR = minOf(size.width * 0.37f, size.height * 0.21f)
-                    val dx = offset.x - cx
-                    val dy = offset.y - cy
-                    val dist = hypot(dx, dy)
-                    val nx = (dx / pondR).coerceIn(-0.95f, 0.95f)
-                    val ny = (dy / pondR).coerceIn(-0.95f, 0.95f)
-
-                    if (dist <= pondR * 1.18f) {
-                        StowHaptics.tick(view)
-                        ripples.add(PondRipple(nx, ny, 0.05f, 0.75f, isCoral = true))
-                        ripples.add(PondRipple(nx, ny, 0.01f, 0.48f, isCoral = false))
-                        if (!currentIsLoading) {
-                            val clampedR = minOf(dist / pondR, 0.74f)
-                            val ang = atan2(dy, dx)
-                            val tx = cos(ang) * clampedR
-                            val ty = sin(ang) * clampedR
-                            val dA = hypot(koiCoral.nx - tx, koiCoral.ny - ty)
-                            val dB = hypot(koiContrast.nx - tx, koiContrast.ny - ty)
-                            val nearest = if (dA <= dB) koiCoral else koiContrast
-                            nearest.targetNx = tx
-                            nearest.targetNy = ty
+                detectTapGestures(
+                    onPress = { offset ->
+                        val cx = size.width / 2f
+                        val cy = size.height * pondCenterYFraction
+                        val pondR = minOf(size.width * 0.37f, size.height * 0.21f)
+                        val dist = hypot(offset.x - cx, offset.y - cy)
+                        if (dist <= pondR * 0.58f) {
+                            isCenterPressed = true
                         }
-                        if (dist <= pondR * 0.54f) {
-                            currentOnCenterTap()
+                        try {
+                            tryAwaitRelease()
+                        } finally {
+                            isCenterPressed = false
+                        }
+                    },
+                    onTap = { offset ->
+                        val cx = size.width / 2f
+                        val cy = size.height * pondCenterYFraction
+                        val pondR = minOf(size.width * 0.37f, size.height * 0.21f)
+                        val dx = offset.x - cx
+                        val dy = offset.y - cy
+                        val dist = hypot(dx, dy)
+                        val nx = (dx / pondR).coerceIn(-0.95f, 0.95f)
+                        val ny = (dy / pondR).coerceIn(-0.95f, 0.95f)
+
+                        if (dist <= pondR * 1.18f) {
+                            StowHaptics.tick(view)
+                            ripples.add(PondRipple(nx, ny, 0.05f, 0.75f, isCoral = true))
+                            ripples.add(PondRipple(nx, ny, 0.01f, 0.48f, isCoral = false))
+                            if (!currentIsLoading) {
+                                val clampedR = minOf(dist / pondR, 0.74f)
+                                val ang = atan2(dy, dx)
+                                val tx = cos(ang) * clampedR
+                                val ty = sin(ang) * clampedR
+                                val dA = hypot(koiCoral.nx - tx, koiCoral.ny - ty)
+                                val dB = hypot(koiContrast.nx - tx, koiContrast.ny - ty)
+                                val nearest = if (dA <= dB) koiCoral else koiContrast
+                                nearest.targetNx = tx
+                                nearest.targetNy = ty
+                            }
+                            if (dist <= pondR * 0.54f) {
+                                currentOnCenterTap()
+                            }
                         }
                     }
-                }
+                )
             }
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    translationX = dragOffsetX.value * 0.45f
+                    translationY = dragOffsetY.value * 0.45f
+                }
+        ) {
             @Suppress("UNUSED_VARIABLE")
             val t = frameTick
 
@@ -497,7 +601,14 @@ fun LivingPondCanvas(
             contentAlignment = Alignment.Center
         ) {
             Column(
-                modifier = Modifier.offset(y = maxHeight * (pondCenterYFraction - 0.5f)),
+                modifier = Modifier
+                    .offset(y = maxHeight * (pondCenterYFraction - 0.5f))
+                    .graphicsLayer {
+                        translationX = dragOffsetX.value * 0.65f
+                        translationY = dragOffsetY.value * 0.65f
+                        scaleX = centerScale
+                        scaleY = centerScale
+                    },
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(

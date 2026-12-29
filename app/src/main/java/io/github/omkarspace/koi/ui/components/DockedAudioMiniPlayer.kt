@@ -14,12 +14,12 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -105,8 +105,8 @@ fun DockedAudioMiniPlayer(
         // Optional expanded podcast tray (toggles cleanly on tap so the puck stays razor-minimal!)
         AnimatedVisibility(
             visible = controlsExpanded,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically()
+            enter = fadeIn(KoiMotion.FluidFloatSpring) + expandVertically(KoiMotion.SpatialIntSizeSpring),
+            exit = fadeOut(KoiMotion.FluidFloatSpring) + shrinkVertically(KoiMotion.SpatialIntSizeSpring)
         ) {
             Surface(
                 shape = CircleShape,
@@ -153,9 +153,9 @@ fun DockedAudioMiniPlayer(
                         }
                         IconButton(
                             onClick = { StowHaptics.tick(view); onDismiss() },
-                            modifier = Modifier.size(26.dp)
+                            modifier = Modifier.size(34.dp)
                         ) {
-                            Icon(Icons.Default.Close, contentDescription = "Close audio", tint = muted, modifier = Modifier.size(15.dp))
+                            Icon(Icons.Default.Close, contentDescription = "Close audio", tint = muted, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
@@ -167,7 +167,7 @@ fun DockedAudioMiniPlayer(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(CircleShape)
-                .clickable {
+                .koiPressable(pressedScale = 0.985f, pressedAlpha = 0.94f) {
                     StowHaptics.tick(view)
                     controlsExpanded = !controlsExpanded
                 },
@@ -215,20 +215,20 @@ fun DockedAudioMiniPlayer(
                 Surface(
                     shape = CircleShape,
                     color = accent,
-                    modifier = Modifier.size(38.dp)
-                ) {
-                    IconButton(
-                        onClick = {
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .koiPressable {
                             StowHaptics.tick(view)
                             onTogglePlayPause()
-                        },
-                        modifier = Modifier.size(38.dp)
-                    ) {
+                        }
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = if (state.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                             contentDescription = "Play or Pause",
                             tint = onAccent,
-                            modifier = Modifier.size(19.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -241,19 +241,24 @@ fun DockedAudioMiniPlayer(
 private fun PuckMiniBtn(label: String, bg: Color, rim: Color, fg: Color, onClick: () -> Unit) {
     Surface(
         modifier = Modifier
+            .defaultMinSize(minHeight = 32.dp)
             .clip(CircleShape)
-            .clickable(onClick = onClick),
+            .koiPressable(onClick = onClick),
         shape = CircleShape,
         color = bg,
         border = BorderStroke(1.dp, rim)
     ) {
-        Text(
-            text = label,
-            fontFamily = StowMonoFamily,
-            fontSize = 10.sp,
-            color = fg,
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
-        )
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)
+        ) {
+            Text(
+                text = label,
+                fontFamily = StowMonoFamily,
+                fontSize = 10.sp,
+                color = fg
+            )
+        }
     }
 }
 

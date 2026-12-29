@@ -1,11 +1,15 @@
 package io.github.omkarspace.koi.ui.home
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -17,6 +21,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -104,6 +109,7 @@ import io.github.omkarspace.koi.domain.model.MediaCandidate
 import io.github.omkarspace.koi.domain.model.MediaType
 import io.github.omkarspace.koi.ui.common.UiEffect
 import io.github.omkarspace.koi.ui.components.FormatPickerBottomSheet
+import io.github.omkarspace.koi.ui.components.KoiMotion
 import io.github.omkarspace.koi.ui.components.LanShareDialog
 import io.github.omkarspace.koi.ui.components.LivingPondCanvas
 import io.github.omkarspace.koi.ui.components.MediaPreviewDialog
@@ -113,6 +119,7 @@ import io.github.omkarspace.koi.ui.components.StowActionButton
 import io.github.omkarspace.koi.ui.components.StowDarkBlock
 import io.github.omkarspace.koi.ui.components.StowLavenderBadge
 import io.github.omkarspace.koi.ui.components.StowSegmentedProgressBar
+import io.github.omkarspace.koi.ui.components.koiPressable
 import io.github.omkarspace.koi.ui.home.components.HomeErrorCard
 import io.github.omkarspace.koi.ui.library.LibraryViewModel
 import io.github.omkarspace.koi.ui.theme.ErrorRedDark
@@ -346,8 +353,9 @@ fun HomeScreen(
                     if (statusPillText != null) {
                         Surface(
                             modifier = Modifier
+                                .defaultMinSize(minHeight = 36.dp)
                                 .clip(CircleShape)
-                                .clickable {
+                                .koiPressable {
                                     StowHaptics.tick(view)
                                     if (activeTasks.isNotEmpty()) onOpenQueue() else onOpenLibrary()
                                 },
@@ -356,7 +364,7 @@ fun HomeScreen(
                             border = BorderStroke(1.dp, rimColor)
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
@@ -380,43 +388,53 @@ fun HomeScreen(
                     if (!isVaultLocked && latestShareable != null) {
                         Surface(
                             modifier = Modifier
+                                .defaultMinSize(minHeight = 36.dp)
                                 .clip(CircleShape)
-                                .clickable {
+                                .koiPressable {
                                     StowHaptics.tick(view)
                                     quickQrItem = latestShareable
                                 },
                             shape = CircleShape,
                             color = accent.copy(alpha = 0.16f)
                         ) {
-                            Text(
-                                text = "QR ◉",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = accent,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            )
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            ) {
+                                Text(
+                                    text = "QR ◉",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = accent
+                                )
+                            }
                         }
                     }
 
-                    // Quiet Settings Gear
-                    Surface(
+                    // Quiet Settings Gear (36dp visual inside 44dp accessible hit target)
+                    Box(
                         modifier = Modifier
-                            .size(30.dp)
+                            .size(44.dp)
                             .clip(CircleShape)
-                            .clickable {
+                            .koiPressable {
                                 StowHaptics.tick(view)
                                 onOpenSettings()
                             },
-                        shape = CircleShape,
-                        color = surfaceColor.copy(alpha = 0.85f),
-                        border = BorderStroke(1.dp, rimColor)
+                        contentAlignment = Alignment.Center
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Settings,
-                                contentDescription = "Settings",
-                                tint = muted,
-                                modifier = Modifier.size(15.dp)
-                            )
+                        Surface(
+                            modifier = Modifier.size(34.dp),
+                            shape = CircleShape,
+                            color = surfaceColor.copy(alpha = 0.85f),
+                            border = BorderStroke(1.dp, rimColor)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.Settings,
+                                    contentDescription = "Settings",
+                                    tint = muted,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -444,218 +462,241 @@ fun HomeScreen(
             Spacer(modifier = Modifier.height(14.dp))
 
             // Single-Row Smart Clipboard Ripple Pill + Circular "+" Direct Paste Morph
-            if (pasteOpen) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = CircleShape,
-                    color = surfaceColor.copy(alpha = 0.94f),
-                    border = BorderStroke(1.dp, accent)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 15.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Box(modifier = Modifier.weight(1f)) {
-                            if (state.inputUrl.isEmpty()) {
-                                Text(
-                                    text = "Paste YouTube, Reels, Bluesky URL…",
-                                    fontFamily = StowMonoFamily,
-                                    fontSize = 12.sp,
-                                    color = muted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            BasicTextField(
-                                value = state.inputUrl,
-                                onValueChange = { viewModel.onUrlChanged(it) },
-                                singleLine = true,
-                                textStyle = TextStyle(
-                                    fontFamily = StowMonoFamily,
-                                    fontSize = 12.sp,
-                                    color = onBg
-                                ),
-                                cursorBrush = SolidColor(accent),
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                                keyboardActions = KeyboardActions(
-                                    onDone = {
-                                        keyboard?.hide()
-                                        viewModel.onExtract()
+            AnimatedContent(
+                targetState = pasteOpen,
+                transitionSpec = {
+                    (fadeIn(KoiMotion.FluidFloatSpring) + scaleIn(KoiMotion.FluidFloatSpring, initialScale = 0.97f)) togetherWith
+                        fadeOut(KoiMotion.FluidFloatSpring) using
+                        SizeTransform(clip = false) { _, _ -> KoiMotion.SpatialIntSizeSpring }
+                },
+                label = "paste_bar_morph"
+            ) { isPasteOpen ->
+                if (isPasteOpen) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = CircleShape,
+                            color = surfaceColor.copy(alpha = 0.94f),
+                            border = BorderStroke(1.dp, accent)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 15.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(modifier = Modifier.weight(1f)) {
+                                    if (state.inputUrl.isEmpty()) {
+                                        Text(
+                                            text = "Paste YouTube, Reels, Bluesky URL…",
+                                            fontFamily = StowMonoFamily,
+                                            fontSize = 12.sp,
+                                            color = muted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                                    BasicTextField(
+                                        value = state.inputUrl,
+                                        onValueChange = { viewModel.onUrlChanged(it) },
+                                        singleLine = true,
+                                        textStyle = TextStyle(
+                                            fontFamily = StowMonoFamily,
+                                            fontSize = 12.sp,
+                                            color = onBg
+                                        ),
+                                        cursorBrush = SolidColor(accent),
+                                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                        keyboardActions = KeyboardActions(
+                                            onDone = {
+                                                keyboard?.hide()
+                                                viewModel.onExtract()
+                                            }
+                                        ),
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                                Surface(
+                                    modifier = Modifier
+                                        .defaultMinSize(minHeight = 36.dp)
+                                        .clip(CircleShape)
+                                        .koiPressable {
+                                            StowHaptics.snap(view)
+                                            keyboard?.hide()
+                                            if (state.inputUrl.isBlank()) {
+                                                val clip = AndroidIntentHelper.readClipboardText(context)
+                                                if (clip.isNotBlank()) viewModel.onPaste(clip)
+                                            } else {
+                                                viewModel.onExtract()
+                                            }
+                                        },
+                                    shape = CircleShape,
+                                    color = accent
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp)
+                                    ) {
+                                        Text(
+                                            text = if (state.inputUrl.isBlank()) "PASTE" else "DIAL →",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = onAccent
+                                        )
+                                    }
+                                }
+                                IconButton(
+                                    onClick = {
+                                        StowHaptics.tick(view)
+                                        keyboard?.hide()
+                                        viewModel.onUrlChanged("")
+                                        pasteOpen = false
+                                    },
+                                    modifier = Modifier.size(36.dp)
+                                ) {
+                                    Icon(Icons.Default.Close, contentDescription = "Close", tint = muted, modifier = Modifier.size(16.dp))
+                                }
+                            }
                         }
+
+                        // Quick 1-tap Presets tucked cleanly right below expanded paste bar
+                        if (presets.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(7.dp))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                presets.forEach { preset ->
+                                    Surface(
+                                        modifier = Modifier
+                                            .defaultMinSize(minHeight = 36.dp)
+                                            .clip(CircleShape)
+                                            .koiPressable {
+                                                StowHaptics.tick(view)
+                                                keyboard?.hide()
+                                                if (state.inputUrl.isBlank()) {
+                                                    val clip = AndroidIntentHelper.readClipboardText(context)
+                                                    val clipUrl = FormatUtils.extractUrls(clip).firstOrNull()
+                                                    if (!clipUrl.isNullOrBlank()) {
+                                                        viewModel.onUrlChanged(clipUrl)
+                                                        viewModel.onQuickPreset(preset)
+                                                    }
+                                                } else {
+                                                    viewModel.onQuickPreset(preset)
+                                                }
+                                            },
+                                        shape = CircleShape,
+                                        color = surfaceColor.copy(alpha = 0.88f),
+                                        border = BorderStroke(1.dp, rimColor)
+                                    ) {
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                        ) {
+                                            Text(
+                                                text = "⚡ ${preset.name.uppercase()}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = onBg
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        val hasClip = !clipboardSuggestion.isNullOrBlank()
                         Surface(
                             modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 44.dp)
                                 .clip(CircleShape)
-                                .clickable {
-                                    StowHaptics.snap(view)
-                                    keyboard?.hide()
-                                    if (state.inputUrl.isBlank()) {
-                                        val clip = AndroidIntentHelper.readClipboardText(context)
-                                        if (clip.isNotBlank()) viewModel.onPaste(clip)
+                                .koiPressable {
+                                    StowHaptics.tick(view)
+                                    if (hasClip && clipboardSuggestion != null) {
+                                        onUseClipboardSuggestion(clipboardSuggestion)
                                     } else {
-                                        viewModel.onExtract()
+                                        val clip = AndroidIntentHelper.readClipboardText(context)
+                                        val found = FormatUtils.extractUrls(clip).firstOrNull()
+                                        if (!found.isNullOrBlank()) {
+                                            viewModel.onPaste(found)
+                                        } else {
+                                            pasteOpen = true
+                                        }
                                     }
                                 },
                             shape = CircleShape,
-                            color = accent
-                        ) {
-                            Text(
-                                text = if (state.inputUrl.isBlank()) "PASTE" else "DIAL →",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = onAccent,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                            )
-                        }
-                        IconButton(
-                            onClick = {
-                                StowHaptics.tick(view)
-                                keyboard?.hide()
-                                viewModel.onUrlChanged("")
-                                pasteOpen = false
-                            },
-                            modifier = Modifier.size(28.dp)
-                        ) {
-                            Icon(Icons.Default.Close, contentDescription = "Close", tint = muted, modifier = Modifier.size(15.dp))
-                        }
-                    }
-                }
-
-                // Quick 1-tap Presets tucked cleanly right below expanded paste bar
-                if (presets.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(7.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        presets.forEach { preset ->
-                            Surface(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .clickable {
-                                        StowHaptics.tick(view)
-                                        keyboard?.hide()
-                                        if (state.inputUrl.isBlank()) {
-                                            val clip = AndroidIntentHelper.readClipboardText(context)
-                                            val clipUrl = FormatUtils.extractUrls(clip).firstOrNull()
-                                            if (!clipUrl.isNullOrBlank()) {
-                                                viewModel.onUrlChanged(clipUrl)
-                                                viewModel.onQuickPreset(preset)
-                                            }
-                                        } else {
-                                            viewModel.onQuickPreset(preset)
-                                        }
-                                    },
-                                shape = CircleShape,
-                                color = surfaceColor.copy(alpha = 0.88f),
-                                border = BorderStroke(1.dp, rimColor)
-                            ) {
-                                Text(
-                                    text = "⚡ ${preset.name.uppercase()}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = onBg,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    val hasClip = !clipboardSuggestion.isNullOrBlank()
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(CircleShape)
-                            .clickable {
-                                StowHaptics.tick(view)
-                                if (hasClip && clipboardSuggestion != null) {
-                                    onUseClipboardSuggestion(clipboardSuggestion)
-                                } else {
-                                    val clip = AndroidIntentHelper.readClipboardText(context)
-                                    val found = FormatUtils.extractUrls(clip).firstOrNull()
-                                    if (!found.isNullOrBlank()) {
-                                        viewModel.onPaste(found)
-                                    } else {
-                                        pasteOpen = true
-                                    }
-                                }
-                            },
-                        shape = CircleShape,
-                        color = surfaceColor.copy(alpha = 0.90f),
-                        border = BorderStroke(1.dp, rimColor)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            color = surfaceColor.copy(alpha = 0.90f),
+                            border = BorderStroke(1.dp, rimColor)
                         ) {
                             Row(
-                                modifier = Modifier.weight(1f),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(7.dp)
-                                        .clip(CircleShape)
-                                        .background(accent)
-                                )
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(7.dp)
+                                            .clip(CircleShape)
+                                            .background(accent)
+                                    )
+                                    Text(
+                                        text = if (hasClip && clipboardSuggestion != null) {
+                                            clipboardSuggestion.removePrefix("https://").removePrefix("http://").removePrefix("www.")
+                                        } else {
+                                            "paste any link · 1,000+ sites"
+                                        },
+                                        fontFamily = StowMonoFamily,
+                                        fontSize = 12.sp,
+                                        color = onBg.copy(alpha = if (hasClip) 0.92f else 0.65f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = if (hasClip && clipboardSuggestion != null) {
-                                        clipboardSuggestion.removePrefix("https://").removePrefix("http://").removePrefix("www.")
-                                    } else {
-                                        "paste any link · 1,000+ sites"
-                                    },
-                                    fontFamily = StowMonoFamily,
-                                    fontSize = 12.sp,
-                                    color = onBg.copy(alpha = if (hasClip) 0.92f else 0.65f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    text = "DIAL →",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = accent
                                 )
                             }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "DIAL →",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = accent
-                            )
                         }
-                    }
 
-                    // Circular "+" Direct Paste Morph Trigger
-                    Surface(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .clickable {
-                                StowHaptics.tick(view)
-                                pasteOpen = true
-                            },
-                        shape = CircleShape,
-                        color = surfaceColor.copy(alpha = 0.90f),
-                        border = BorderStroke(1.dp, rimColor)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = "Paste custom link",
-                                tint = onBg,
-                                modifier = Modifier.size(18.dp)
-                            )
+                        // Circular "+" Direct Paste Morph Trigger (44dp Apple HIG hit target)
+                        Surface(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .koiPressable {
+                                    StowHaptics.tick(view)
+                                    pasteOpen = true
+                                },
+                            shape = CircleShape,
+                            color = surfaceColor.copy(alpha = 0.90f),
+                            border = BorderStroke(1.dp, rimColor)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.Add,
+                                    contentDescription = "Paste custom link",
+                                    tint = onBg,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -727,8 +768,9 @@ fun HomeScreen(
             ) {
                 Surface(
                     modifier = Modifier
+                        .defaultMinSize(minHeight = 44.dp)
                         .clip(CircleShape)
-                        .clickable {
+                        .koiPressable {
                             StowHaptics.tick(view)
                             onOpenLibrary()
                         },
@@ -737,7 +779,7 @@ fun HomeScreen(
                     border = BorderStroke(1.dp, rimColor)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 15.dp, vertical = 11.dp),
+                        modifier = Modifier.padding(horizontal = 15.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
@@ -774,8 +816,9 @@ fun HomeScreen(
 
                 Surface(
                     modifier = Modifier
+                        .defaultMinSize(minHeight = 44.dp)
                         .clip(CircleShape)
-                        .clickable {
+                        .koiPressable {
                             StowHaptics.tick(view)
                             if (!isVaultLocked && reelItems.isNotEmpty()) {
                                 showStillCinema = true
@@ -787,12 +830,16 @@ fun HomeScreen(
                     color = accent.copy(alpha = 0.16f),
                     border = BorderStroke(1.dp, accent.copy(alpha = 0.32f))
                 ) {
-                    Text(
-                        text = "STILL →",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = accent,
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 11.dp)
-                    )
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp)
+                    ) {
+                        Text(
+                            text = "STILL →",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = accent
+                        )
+                    }
                 }
             }
         }

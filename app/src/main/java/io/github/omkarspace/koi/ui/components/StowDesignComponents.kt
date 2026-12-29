@@ -50,10 +50,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -187,15 +187,15 @@ fun StowCanvasHeader(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)),
-                    modifier = Modifier.size(34.dp)
-                ) {
-                    IconButton(
-                        onClick = {
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .koiPressable {
                             StowHaptics.tick(view)
                             onOpenSettings()
-                        },
-                        modifier = Modifier.size(34.dp)
-                    ) {
+                        }
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Outlined.Settings,
                             contentDescription = "Settings",
@@ -254,13 +254,13 @@ fun StowDarkBadge(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(7.dp),
-        color = StowCharcoal,
-        border = BorderStroke(1.dp, StowGunmetal)
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Text(
             text = text.uppercase(),
             style = MaterialTheme.typography.labelSmall,
-            color = StowInkOnDark,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
         )
     }
@@ -352,8 +352,10 @@ fun StowExtractionShimmerBlock(
         ),
         label = "shimmerX"
     )
+    val shimmerBase = MaterialTheme.colorScheme.surfaceVariant
+    val shimmerHighlight = MaterialTheme.colorScheme.outlineVariant
     val shimmerBrush = Brush.linearGradient(
-        colors = listOf(StowGraphite, StowGunmetal, StowGraphite),
+        colors = listOf(shimmerBase, shimmerHighlight, shimmerBase),
         start = Offset(shimmerX, 0f),
         end = Offset(shimmerX + 260f, 180f)
     )
@@ -451,8 +453,8 @@ fun StowActionButton(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed && enabled && !isLoading) 0.94f else 1f,
-        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        targetValue = if (pressed && enabled && !isLoading) 0.965f else 1f,
+        animationSpec = KoiMotion.PressFloatSpring,
         label = "btn_scale"
     )
 
@@ -464,14 +466,17 @@ fun StowActionButton(
         enabled = enabled && !isLoading,
         interactionSource = interactionSource,
         modifier = modifier
-            .scale(scale)
-            .height(46.dp),
-        shape = RoundedCornerShape(12.dp),
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .height(48.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = StowVermilion,
-            contentColor = StowOnVermilion,
-            disabledContainerColor = StowGunmetal,
-            disabledContentColor = StowInkMutedOnDark
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
         ),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
     ) {
@@ -479,7 +484,7 @@ fun StowActionButton(
             CircularProgressIndicator(
                 modifier = Modifier.size(16.dp),
                 strokeWidth = 2.dp,
-                color = StowOnVermilion
+                color = MaterialTheme.colorScheme.onPrimary
             )
             Spacer(modifier = Modifier.width(8.dp))
         }

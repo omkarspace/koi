@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -234,23 +235,28 @@ fun FormatPickerBottomSheet(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
+                    Box(
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(44.dp)
                             .clip(CircleShape)
                             .semantics {
                                 contentDescription = "Close"
                                 role = Role.Button
                             }
-                            .clickable {
+                            .koiPressable {
                                 StowHaptics.tick(view)
                                 onDismiss()
                             },
-                        shape = CircleShape,
-                        color = Color.Black.copy(alpha = 0.42f)
+                        contentAlignment = Alignment.Center
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text("←", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Surface(
+                            modifier = Modifier.size(38.dp),
+                            shape = CircleShape,
+                            color = Color.Black.copy(alpha = 0.42f)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text("←", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
 
@@ -785,8 +791,9 @@ private fun OrganicTokenButton(
 ) {
     Surface(
         modifier = modifier
+            .defaultMinSize(minHeight = 48.dp)
             .clip(shape)
-            .clickable(onClick = onClick),
+            .koiPressable(onClick = onClick),
         shape = shape,
         color = if (selected) accent.copy(alpha = 0.16f) else surface,
         border = BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) accent else rim)
@@ -823,14 +830,15 @@ private fun KoiControlPill(
     val accent = MaterialTheme.colorScheme.primary
     Surface(
         modifier = Modifier
+            .defaultMinSize(minHeight = 36.dp)
             .clip(CircleShape)
-            .clickable(onClick = onClick),
+            .koiPressable(onClick = onClick),
         shape = CircleShape,
         color = if (checked) accent.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, if (checked) accent else MaterialTheme.colorScheme.outline)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {

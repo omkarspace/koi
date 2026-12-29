@@ -18,22 +18,23 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -74,9 +75,11 @@ import io.github.omkarspace.koi.core.util.StowHaptics
 import io.github.omkarspace.koi.data.engine.QueueTaskStatus
 import io.github.omkarspace.koi.ui.components.DisclaimerBottomSheet
 import io.github.omkarspace.koi.ui.components.DockedAudioMiniPlayer
+import io.github.omkarspace.koi.ui.components.KoiMotion
 import io.github.omkarspace.koi.ui.components.StowActionButton
 import io.github.omkarspace.koi.ui.components.StowDarkBlock
 import io.github.omkarspace.koi.ui.components.StowFloatingSnackbarHost
+import io.github.omkarspace.koi.ui.components.koiPressable
 import io.github.omkarspace.koi.ui.library.LibraryScreen
 import io.github.omkarspace.koi.ui.library.LibraryViewModel
 import io.github.omkarspace.koi.ui.queue.QueueScreen
@@ -259,11 +262,16 @@ class MainActivity : FragmentActivity() {
                         targetState = selectedScreen,
                         transitionSpec = {
                             if (targetState == 2 && initialState == 0) {
-                                (slideInVertically(tween(260)) { it / 6 } + fadeIn(tween(220))) togetherWith fadeOut(tween(150))
+                                (slideInVertically(KoiMotion.SpatialIntOffsetSpring) { it / 7 } +
+                                    fadeIn(KoiMotion.FluidFloatSpring) +
+                                    scaleIn(KoiMotion.FluidFloatSpring, initialScale = 0.97f)) togetherWith
+                                    (fadeOut(KoiMotion.FluidFloatSpring) + scaleOut(KoiMotion.FluidFloatSpring, targetScale = 0.98f))
                             } else if (targetState == 0 && initialState == 2) {
-                                fadeIn(tween(200)) togetherWith (slideOutVertically(tween(220)) { it / 6 } + fadeOut(tween(150)))
+                                (fadeIn(KoiMotion.FluidFloatSpring) + scaleIn(KoiMotion.FluidFloatSpring, initialScale = 0.98f)) togetherWith
+                                    (slideOutVertically(KoiMotion.SpatialIntOffsetSpring) { it / 7 } + fadeOut(KoiMotion.FluidFloatSpring))
                             } else {
-                                fadeIn(tween(200)) togetherWith fadeOut(tween(150))
+                                (fadeIn(KoiMotion.FluidFloatSpring) + scaleIn(KoiMotion.FluidFloatSpring, initialScale = 0.985f)) togetherWith
+                                    fadeOut(KoiMotion.FluidFloatSpring)
                             }
                         },
                         label = "koi_spatial_transition",
@@ -308,34 +316,44 @@ class MainActivity : FragmentActivity() {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 18.dp, vertical = 8.dp),
+                                        .padding(horizontal = 14.dp, vertical = 4.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = "← POND",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    Box(
                                         modifier = Modifier
+                                            .defaultMinSize(minHeight = 44.dp)
                                             .clip(CircleShape)
-                                            .clickable {
+                                            .koiPressable {
                                                 StowHaptics.tick(rootView)
                                                 selectedScreen = 0
                                             }
-                                            .padding(horizontal = 8.dp, vertical = 6.dp)
-                                    )
-                                    Text(
-                                        text = "ARCHIVE →",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.primary,
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = "← POND",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Box(
                                         modifier = Modifier
+                                            .defaultMinSize(minHeight = 44.dp)
                                             .clip(CircleShape)
-                                            .clickable {
+                                            .koiPressable {
                                                 StowHaptics.tick(rootView)
                                                 selectedScreen = 2
                                             }
-                                            .padding(horizontal = 8.dp, vertical = 6.dp)
-                                    )
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = "ARCHIVE →",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
                                 }
                                 QueueScreen(
                                     homeViewModel = homeViewModel,
@@ -378,8 +396,12 @@ class MainActivity : FragmentActivity() {
                     // Floating Spinning-Disc Audio Tape Puck (only visible when podcast/audio is playing!)
                     AnimatedVisibility(
                         visible = hasMiniPlayer && !showSettings,
-                        enter = fadeIn() + expandVertically(),
-                        exit = fadeOut() + shrinkVertically(),
+                        enter = slideInVertically(KoiMotion.SpatialIntOffsetSpring) { it / 2 } +
+                            fadeIn(KoiMotion.FluidFloatSpring) +
+                            expandVertically(KoiMotion.SpatialIntSizeSpring),
+                        exit = slideOutVertically(KoiMotion.SpatialIntOffsetSpring) { it / 2 } +
+                            fadeOut(KoiMotion.FluidFloatSpring) +
+                            shrinkVertically(KoiMotion.SpatialIntSizeSpring),
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .navigationBarsPadding()
@@ -399,8 +421,11 @@ class MainActivity : FragmentActivity() {
                     // Clean Slide-In Settings Overlay
                     AnimatedVisibility(
                         visible = showSettings,
-                        enter = slideInVertically(initialOffsetY = { it / 6 }) + fadeIn(tween(180)),
-                        exit = slideOutVertically(targetOffsetY = { it / 6 }) + fadeOut(tween(150))
+                        enter = slideInVertically(KoiMotion.SpatialIntOffsetSpring) { it / 6 } +
+                            fadeIn(KoiMotion.FluidFloatSpring) +
+                            scaleIn(KoiMotion.FluidFloatSpring, initialScale = 0.98f),
+                        exit = slideOutVertically(KoiMotion.SpatialIntOffsetSpring) { it / 6 } +
+                            fadeOut(KoiMotion.FluidFloatSpring)
                     ) {
                         Surface(
                             modifier = Modifier.fillMaxSize(),
@@ -556,16 +581,21 @@ private fun VaultLockedView(
             .statusBarsPadding()
             .padding(24.dp)
     ) {
-        Text(
-            text = "↓ POND",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Box(
             modifier = Modifier
                 .align(Alignment.TopStart)
+                .defaultMinSize(minHeight = 44.dp)
                 .clip(CircleShape)
-                .clickable(onClick = onBackToPond)
-                .padding(horizontal = 8.dp, vertical = 6.dp)
-        )
+                .koiPressable(onClick = onBackToPond)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "↓ POND",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         StowDarkBlock(modifier = Modifier.align(Alignment.Center)) {
             Column(
                 modifier = Modifier
