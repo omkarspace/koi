@@ -33,14 +33,14 @@ jobs:
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
 
-    - name: Build Debug APK
-      run: ./gradlew assembleDebug --stacktrace
+    - name: Build Minified APK (R8 shrunk)
+      run: ./gradlew assembleRelease --stacktrace
 
-    - name: Upload Debug APK
+    - name: Upload arm64-v8a APK
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
       with:
-        name: stow-debug-apk
-        path: app/build/outputs/apk/debug/*.apk
+        name: koi-arm64-v8a-apk
+        path: app/build/outputs/apk/release/*-arm64-v8a.apk
 
     - name: Run unit tests
       run: ./gradlew test --stacktrace
